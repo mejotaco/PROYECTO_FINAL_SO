@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block titulo %}Solicitud enviada · PKI Interna{% endblock %}
+{% block contenido %}
+
+<section class="resultado">
+  <span class="pill pill-verde">Solicitud #{{ solicitud.id }} firmada</span>
+  <h1>Solicitud enviada correctamente</h1>
+  <p class="hero-texto">
+    La solicitud de {{ solicitud.usuario }} quedó registrada con su firma digital
+    y con el certificado que acompañaba la petición.
+  </p>
+
+  <div class="tarjeta">
+    <h2>Cadena original firmada</h2>
+    <pre class="codigo">{{ cadena }}</pre>
+  </div>
+
+  <div class="tarjeta">
+    <h2>Firma (hexadecimal SHA-512 / RSA)</h2>
+    <pre class="codigo firma">{{ firma }}</pre>
+  </div>
+
+  <div class="acciones-form">
+    <a class="boton boton-principal" href="{{ url_for('revision') }}">Ir a la revisión</a>
+    <a class="boton boton-secundario" href="{{ url_for('solicitud') }}">Enviar otra solicitud</a>
+  </div>
+</section>
+
+{% endblock %}

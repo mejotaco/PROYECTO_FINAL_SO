@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}PKI Interna · Firma Digital{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="contenedor cabecera-inner">
+      <a class="marca" href="{{ url_for('indice') }}">
+        <span class="marca-icono">&#128274;</span>
+        <span>PKI Interna <small>Firma digital</small></span>
+      </a>
+      <nav aria-label="Navegación principal">
+        <a href="{{ url_for('indice') }}">Inicio</a>
+        <a href="{{ url_for('administrador') }}">Administrador</a>
+        <a href="{{ url_for('usuario') }}">Usuario</a>
+        <a href="{{ url_for('solicitud') }}">Solicitud de empleo</a>
+        <a href="{{ url_for('revision') }}">Revisión</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="contenedor">
+    {% with mensajes = get_flashed_messages(with_categories=true) %}
+      {% if mensajes %}
+        <div class="avisos">
+          {% for categoria, mensaje in mensajes %}
+            <div class="aviso aviso-{{ categoria }}" role="alert">
+              <span class="aviso-icono">{% if categoria == 'error' %}&#9888;{% elif categoria == 'exito' %}&#10004;{% else %}&#8505;{% endif %}</span>
+              <span>{{ mensaje }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block contenido %}{% endblock %}
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor">
+      Sistemas Operativos · Tema VI · Esquema de firma digital interno (RSA-2048 / SHA-512)
+    </div>
+  </footer>
+
+  <script>
+    document.querySelectorAll('form.formulario').forEach(function (formulario) {
+      formulario.addEventListener('submit', function (evento) {
+        if (formulario.dataset.confirm) {
+          if (!window.confirm(formulario.dataset.confirm)) {
+            evento.preventDefault();
+            return;
+          }
+        }
+        if (formulario.dataset.confirmCorreos) {
+          var listado = document.getElementById('correos-registrados');
+          var correos = listado ? JSON.parse(listado.textContent) : [];
+          var campoCorreo = formulario.querySelector('#correo');
+          var correo = campoCorreo ? campoCorreo.value.trim().toLowerCase() : '';
+          if (correos.some(function (c) { return c.toLowerCase() === correo; })) {
+            if (!window.confirm(formulario.dataset.confirmCorreo)) {
+              evento.preventDefault();
+              return;
+            }
+          }
+        }
+        var boton = formulario.querySelector('button[type="submit"]');
+        if (boton && !boton.disabled) {
+          boton.disabled = true;
+          boton.dataset.texto = boton.textContent;
+          boton.textContent = 'Procesando… por favor espera';
+        }
+      });
+    });
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

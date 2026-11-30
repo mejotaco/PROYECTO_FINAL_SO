@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% from '_form.html' import campo, archivo %}
+{% block titulo %}Usuario · PKI Interna{% endblock %}
+{% block contenido %}
+
+<div class="cabecera-seccion">
+  <div>
+    <span class="etiqueta">Paso 2 · Titular usuario</span>
+    <h1>Panel de usuario</h1>
+    <p>Genera tu par de llaves y recibe un certificado firmado por la autoridad.</p>
+  </div>
+  {% if administrador %}
+    <span class="pill pill-verde">Autoridad disponible</span>
+  {% else %}
+    <span class="pill pill-rojo">Autoridad no configurada</span>
+  {% endif %}
+</div>
+
+{% if not administrador %}
+  <div class="aviso aviso-error" role="alert">
+    <span class="aviso-icono">&#9888;</span>
+    <span><strong>No puedes generar tu certificado todavía.</strong> El sistema no tiene
+    un certificado de administrador. Pide al administrador que complete el
+    <a href="{{ url_for('administrador') }}">panel de administrador</a> primero.</span>
+  </div>
+{% endif %}
+
+<div class="disposicion-dos">
+  <section class="tarjeta">
+    <h2>Datos del titular</h2>
+    <script type="application/json" id="correos-registrados">{{ usuarios | map(attribute='correo') | list | tojson }}</script>
+    <form class="formulario" method="post" enctype="multipart/form-data"
+          data-confirm-correos="1"
+          data-confirm-correo="¿Regenerar tu llave y certificado? Las firmas hechas con el par anterior dejarán de poder verificarse con el nuevo. Esta acción no se puede deshacer.">
+      <div class="rejilla-dos">
+        {{ campo('nombre', 'Nombre completo / CN', '', placeholder='Ej. Mario Pérez') }}
+        {{ campo('organizacion', 'Organización', 'Instituto Tecnológico de Tuxtla Gutiérrez') }}
+        {{ campo('correo', 'Correo electrónico', '', tipo='email', placeholder='mario@organizacion.mx') }}
+        {{ campo('unidad', 'Unidad / departamento', 'Ing. en Sistemas', requerido=false) }}
+        {{ campo('pais', 'País (2 letras)', 'MX') }}
+        {{ campo('estado', 'Estado', 'Chiapas') }}
+        {{ campo('ciudad', 'Ciudad', 'Tuxtla Gutierrez') }}
+      </div>
+
+      <div class="bloque-destacado">
+        <h3>Firma de la autoridad</h3>
+        <p>
+          El certificado de la autoridad ya está en el sistema. Sube su
+          <strong>llave privada</strong> para que pueda firmar tu certificado.
+          El archivo se usa solo en memoria durante esta petición y <strong>nunca se guarda</strong>.
+        </p>
+        {{ archivo('llave_admin', 'Llave privada del administrador (.pem)',
+                   ayuda='Es el archivo *_llave_privada.pem descargado por el administrador.') }}
+      </div>
+
+      <div class="acciones-form">
+        <button class="boton boton-principal" type="submit" {% if not administrador %}disabled{% endif %}>
+          Generar llave pública, privada y certificado
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <aside class="tarjeta lateral">
+    <h2>¿Qué recibirás?</h2>
+    <ul class="lista-simple">
+      <li><strong>Llave privada:</strong> guárdala en un lugar seguro; sirve para firmar.</li>
+      <li><strong>Llave pública:</strong> permite verificar tu firma.</li>
+      <li><strong>Certificado:</strong> muestra tu identidad y al administrador como emisor.</li>
+    </ul>
+    <div class="aviso aviso-error compacto" role="alert">
+      <span class="aviso-icono">&#9888;</span>
+      <span><strong>Si regeneras tu llave:</strong> las firmas hechas con el par anterior
+      dejarán de verificarse. El sistema no conserva tu llave privada para recuperarlas.</span>
+    </div>
+    {% if usuarios %}
+      <h3>Últimos certificados emitidos</h3>
+      <ul class="lista-simple">
+        {% for u in usuarios[:5] %}
+          <li>{{ u.nombre }} · {{ u.correo }} <span class="pill">v{{ u.version }}</span></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </aside>
+</div>
+
+{% endblock %}

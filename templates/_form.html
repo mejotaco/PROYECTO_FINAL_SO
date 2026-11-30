@@ -1,0 +1,16 @@
+{% macro campo(nombre, etiqueta, valor='', tipo='text', requerido=true, ayuda='', placeholder='') %}
+<div class="campo">
+  <label for="{{ nombre }}">{{ etiqueta }}{% if requerido %} <span class="obligatorio">*</span>{% endif %}</label>
+  <input id="{{ nombre }}" name="{{ nombre }}" type="{{ tipo }}" value="{{ valor }}"
+         {% if requerido %}required{% endif %} placeholder="{{ placeholder }}" autocomplete="off">
+  {% if ayuda %}<small class="ayuda">{{ ayuda }}</small>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro archivo(nombre, etiqueta, aceptar='.pem', requerido=true, ayuda='') %}
+<div class="campo">
+  <label for="{{ nombre }}">{{ etiqueta }}{% if requerido %} <span class="obligatorio">*</span>{% endif %}</label>
+  <input id="{{ nombre }}" name="{{ nombre }}" type="file" accept="{{ aceptar }}" {% if requerido %}required{% endif %}>
+  {% if ayuda %}<small class="ayuda">{{ ayuda }}</small>{% endif %}
+</div>
+{% endmacro %}

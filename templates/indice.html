@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block titulo %}Inicio · PKI Interna{% endblock %}
+{% block contenido %}
+
+<section class="hero">
+  <div>
+    <span class="etiqueta">Tema VI · Protección y seguridad</span>
+    <h1>Firma digital interna</h1>
+    <p class="hero-texto">
+      Un administrador actúa como autoridad certificadora: emite su propio certificado
+      autofirmado y respalda los certificados de los usuarios. Cada persona descarga
+      su llave privada y la conserva fuera del sistema.
+    </p>
+    <div class="hero-acciones">
+      <a class="boton boton-principal" href="{{ url_for('administrador') }}">1. Panel de administrador</a>
+      <a class="boton boton-secundario" href="{{ url_for('usuario') }}">2. Panel de usuario</a>
+    </div>
+  </div>
+  <div class="tarjeta-estado">
+    <h2>Estado del sistema</h2>
+    <ul class="lista-estado">
+      <li>
+        <span>Autoridad certificadora</span>
+        {% if administrador %}
+          <strong class="pill pill-verde">Configurada · v{{ administrador.version }}</strong>
+        {% else %}
+          <strong class="pill pill-rojo">Pendiente</strong>
+        {% endif %}
+      </li>
+      <li><span>Usuarios registrados</span><strong class="pill">{{ total_usuarios }}</strong></li>
+      <li><span>Solicitudes recibidas</span><strong class="pill">{{ total_solicitudes }}</strong></li>
+    </ul>
+    {% if not administrador %}
+      <p class="nota">Empieza por generar la autoridad; sin ella no se pueden emitir certificados de usuario.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section>
+  <h2 class="seccion-titulo">Flujo de trabajo</h2>
+  <div class="rejilla pasos">
+    <article class="tarjeta">
+      <div class="numero-paso">1</div>
+      <h3>Autoridad</h3>
+      <p>El administrador genera su llave privada, su llave pública y su certificado autofirmado.</p>
+      <a class="enlace" href="{{ url_for('administrador') }}">Ir al panel →</a>
+    </article>
+    <article class="tarjeta">
+      <div class="numero-paso">2</div>
+      <h3>Usuario</h3>
+      <p>Cada usuario genera su par de llaves; la autoridad firma su certificado con su llave privada.</p>
+      <a class="enlace" href="{{ url_for('usuario') }}">Ir al panel →</a>
+    </article>
+    <article class="tarjeta">
+      <div class="numero-paso">3</div>
+      <h3>Solicitud</h3>
+      <p>El usuario firma su solicitud de empleo con su llave privada y adjunta su certificado.</p>
+      <a class="enlace" href="{{ url_for('solicitud') }}">Ir al panel →</a>
+    </article>
+    <article class="tarjeta">
+      <div class="numero-paso">4</div>
+      <h3>Revisión</h3>
+      <p>El administrador verifica por separado la firma y la cadena de confianza del certificado.</p>
+      <a class="enlace" href="{{ url_for('revision') }}">Ir al panel →</a>
+    </article>
+  </div>
+</section>
+
+<section class="aviso-informativo">
+  <h2>Regla de seguridad principal</h2>
+  <p>
+    Las llaves privadas <strong>nunca se guardan en el servidor</strong>: se generan, se descargan
+    y se descartan. Los certificados sí se conservan porque son información pública y sirven
+    como referencia de confianza.
+  </p>
+</section>
+
+{% endblock %}

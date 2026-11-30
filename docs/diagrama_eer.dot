@@ -1,0 +1,52 @@
+digraph EER {
+  graph [rankdir=LR, fontname="Segoe UI", fontsize=11, bgcolor="white", pad=0.4];
+  node [shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#9db4d4", fontname="Segoe UI", fontsize=10, align=left];
+  edge [fontname="Segoe UI", fontsize=9, color="#1f4e8c"];
+
+  administrador [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+      <TR><TD BGCOLOR="#20538f" COLOR="#20538f"><FONT COLOR="white"><B>ADMINISTRADOR</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>id</B> INTEGER PK CHECK(id=1)</TD></TR>
+      <TR><TD ALIGN="LEFT">nombre, organizacion, correo TEXT</TD></TR>
+      <TR><TD ALIGN="LEFT">pais, estado, ciudad, unidad TEXT</TD></TR>
+      <TR><TD ALIGN="LEFT">certificado TEXT (PEM publico)</TD></TR>
+      <TR><TD ALIGN="LEFT">fecha_emision, fecha_vencimiento TEXT</TD></TR>
+      <TR><TD ALIGN="LEFT">version INTEGER, actualizado_en TEXT</TD></TR>
+    </TABLE>
+  >];
+
+  usuario [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+      <TR><TD BGCOLOR="#20538f" COLOR="#20538f"><FONT COLOR="white"><B>USUARIO</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>id</B> INTEGER PK AUTOINCREMENT</TD></TR>
+      <TR><TD ALIGN="LEFT">nombre, organizacion, correo TEXT</TD></TR>
+      <TR><TD ALIGN="LEFT">pais, estado, ciudad, unidad TEXT</TD></TR>
+      <TR><TD ALIGN="LEFT">certificado TEXT (PEM publico)</TD></TR>
+      <TR><TD ALIGN="LEFT">fecha_emision, fecha_vencimiento TEXT</TD></TR>
+      <TR><TD ALIGN="LEFT">version INTEGER, creado_en TEXT</TD></TR>
+    </TABLE>
+  >];
+
+  solicitud [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+      <TR><TD BGCOLOR="#20538f" COLOR="#20538f"><FONT COLOR="white"><B>SOLICITUD</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>id</B> INTEGER PK AUTOINCREMENT</TD></TR>
+      <TR><TD ALIGN="LEFT">usuario_id INTEGER FK -&gt; USUARIO</TD></TR>
+      <TR><TD ALIGN="LEFT">nombre_solicitante, correo_solicitante TEXT</TD></TR>
+      <TR><TD ALIGN="LEFT">puesto, experiencia TEXT</TD></TR>
+      <TR><TD ALIGN="LEFT">cadena_original TEXT</TD></TR>
+      <TR><TD ALIGN="LEFT">firma_hex TEXT (SHA-512 en hexadecimal)</TD></TR>
+      <TR><TD ALIGN="LEFT">certificado_usuario TEXT (PEM publico)</TD></TR>
+      <TR><TD ALIGN="LEFT">creado_en TEXT</TD></TR>
+    </TABLE>
+  >];
+
+  administrador -> usuario [dir=both, arrowhead=none, arrowtail=odiamond,
+    label="  emite / firma certificados\n  (1 : N, relacion logica)  "];
+  usuario -> solicitud [dir=both, arrowhead=normal, arrowtail=crow,
+    label="  presenta solicitudes firmadas\n  (1 : N, FK usuario_id)  "];
+
+  nota [shape=note, fillcolor="#fff4e5", color="#e0b073", fontsize=9,
+    label="Ninguna entidad almacena llaves privadas.\nSolo certificados (datos publicos)."];
+  administrador -> nota [style=dashed, arrowhead=none, color="#b0824a"];
+}

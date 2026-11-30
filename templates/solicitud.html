@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% from '_form.html' import campo, archivo %}
+{% block titulo %}Solicitud de empleo · PKI Interna{% endblock %}
+{% block contenido %}
+
+<div class="cabecera-seccion">
+  <div>
+    <span class="etiqueta">Paso 3 · Firma del documento</span>
+    <h1>Solicitud de empleo</h1>
+    <p>Completa el formulario y firma la cadena original con tu llave privada.</p>
+  </div>
+</div>
+
+<div class="disposicion-dos">
+  <section class="tarjeta">
+    <h2>Datos de la solicitud</h2>
+    <form class="formulario" method="post" enctype="multipart/form-data">
+      <div class="rejilla-dos">
+        {{ campo('nombre', 'Nombre del solicitante', '', placeholder='Nombre y apellidos') }}
+        {{ campo('correo', 'Correo electrónico', '', tipo='email', placeholder='correo@ejemplo.mx') }}
+      </div>
+      {{ campo('puesto', 'Puesto solicitado', '', placeholder='Ej. Desarrollador de sistemas') }}
+      <div class="campo">
+        <label for="experiencia">Experiencia y comentarios</label>
+        <textarea id="experiencia" name="experiencia" rows="4" placeholder="Describe tu experiencia relevante..."></textarea>
+        <small class="ayuda">Este texto forma parte de la cadena original: no lo modifiques después de firmar.</small>
+      </div>
+
+      <div class="bloque-destacado">
+        <h3>Tu material de firma</h3>
+        <p>
+          El sistema no guarda tu llave privada, por eso debes volver a subirla.
+          Adjunta también el certificado que recibiste al generarla.
+        </p>
+        <div class="rejilla-dos">
+          {{ archivo('llave_privada', 'Llave privada (.pem)', ayuda='El par generado junto con el certificado.') }}
+          {{ archivo('certificado', 'Certificado X.509 (.pem)', ayuda='Debe estar registrado en el sistema.') }}
+        </div>
+      </div>
+
+      <div class="acciones-form">
+        <button class="boton boton-principal" type="submit">Firmar y enviar solicitud</button>
+      </div>
+    </form>
+  </section>
+
+  <aside class="tarjeta lateral">
+    <h2>Cómo se firma</h2>
+    <ol class="lista-numerada">
+      <li>Se construye una <strong>cadena original</strong> con los datos del formulario y la fecha.</li>
+      <li>Se calcula la firma RSA con <strong>SHA-512</strong> usando tu llave privada.</li>
+      <li>La firma se convierte a <strong>hexadecimal</strong> y se guarda junto al certificado.</li>
+    </ol>
+    <div class="aviso aviso-info compacto" role="alert">
+      <span class="aviso-icono">&#8505;</span>
+      <span>Cualquier cambio de un solo carácter en la cadena original hace que la firma deje de ser válida.</span>
+    </div>
+  </aside>
+</div>
+
+{% endblock %}

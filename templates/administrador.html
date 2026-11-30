@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% from '_form.html' import campo %}
+{% block titulo %}Administrador · PKI Interna{% endblock %}
+{% block contenido %}
+
+<div class="cabecera-seccion">
+  <div>
+    <span class="etiqueta">Paso 1 · Autoridad certificadora</span>
+    <h1>Panel de administrador</h1>
+    <p>Genera la raíz de confianza: llave privada, llave pública y certificado autofirmado.</p>
+  </div>
+  {% if administrador %}
+    <span class="pill pill-verde">Autoridad configurada (v{{ administrador.version }})</span>
+  {% else %}
+    <span class="pill pill-rojo">Sin autoridad</span>
+  {% endif %}
+</div>
+
+<div class="disposicion-dos">
+  <section class="tarjeta">
+    <h2>Datos del titular</h2>
+    <form class="formulario" method="post"
+          {% if administrador %}
+          data-confirm="¿Regenerar la autoridad? Esto invalidará TODOS los certificados de usuario emitidos hasta ahora y sus firmas. Esta acción no se puede deshacer."
+          {% endif %}>
+      <div class="rejilla-dos">
+        {{ campo('nombre', 'Nombre completo / CN', administrador.nombre if administrador else '', placeholder='Ej. Ana López') }}
+        {{ campo('organizacion', 'Organización', administrador.organizacion if administrador else 'Instituto Tecnológico de Tuxtla Gutiérrez') }}
+        {{ campo('correo', 'Correo electrónico', administrador.correo if administrador else '', tipo='email', placeholder='ana@organizacion.mx') }}
+        {{ campo('unidad', 'Unidad / departamento', administrador.unidad if administrador else 'Centro de Cómputo', requerido=false) }}
+        {{ campo('pais', 'País (2 letras)', administrador.pais if administrador else 'MX') }}
+        {{ campo('estado', 'Estado', administrador.estado if administrador else 'Chiapas') }}
+        {{ campo('ciudad', 'Ciudad', administrador.ciudad if administrador else 'Tuxtla Gutierrez') }}
+      </div>
+      <div class="acciones-form">
+        <button class="boton boton-principal" type="submit">
+          {{ 'Regenerar llave y certificado' if administrador else 'Generar llave y certificado' }}
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <aside class="tarjeta lateral">
+    <h2>Parámetros fijos</h2>
+    <table class="tabla-parametros">
+      <tr><th>Algoritmo</th><td>RSA · 2048 bits</td></tr>
+      <tr><th>Resumen</th><td>SHA-512</td></tr>
+      <tr><th>Vigencia</th><td>1825 días (5 años)</td></tr>
+      <tr><th>Tipo de certificado</th><td>Autofirmado (raíz)</td></tr>
+    </table>
+    {% if administrador %}
+      <div class="aviso aviso-error compacto" role="alert">
+        <span class="aviso-icono">&#9888;</span>
+        <span><strong>Advertencia antes de regenerar.</strong> La nueva llave rompe la cadena
+        de confianza: ningún certificado de usuario emitido antes podrá verificarse.</span>
+      </div>
+    {% else %}
+      <div class="aviso aviso-info compacto" role="alert">
+        <span class="aviso-icono">&#8505;</span>
+        <span>La llave privada se descargará y se descartará. El certificado quedará
+        guardado para firmar los certificados de los usuarios.</span>
+      </div>
+    {% endif %}
+  </aside>
+</div>
+
+{% endblock %}

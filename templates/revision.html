@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+{% block titulo %}Revisión de solicitudes · PKI Interna{% endblock %}
+{% block contenido %}
+
+<div class="cabecera-seccion">
+  <div>
+    <span class="etiqueta">Paso 4 · Verificación</span>
+    <h1>Revisión de solicitudes</h1>
+    <p>Dos comprobaciones independientes para cada solicitud recibida.</p>
+  </div>
+  <span class="pill">{{ resultados|length }} solicitud(es)</span>
+</div>
+
+{% if not administrador %}
+  <div class="aviso aviso-error" role="alert">
+    <span class="aviso-icono">&#9888;</span>
+    <span><strong>No hay autoridad configurada.</strong> No es posible verificar la cadena
+    de confianza. Genera el certificado del administrador.</span>
+  </div>
+{% elif huella_admin %}
+  <div class="aviso aviso-info compacto" role="alert">
+    <span class="aviso-icono">&#8505;</span>
+    <span>Autoridad actual: <strong>{{ administrador.nombre }}</strong> ·
+    v{{ administrador.version }} · huella SHA-512 <code>{{ huella_admin[:24] }}…</code></span>
+  </div>
+{% endif %}
+
+{% if not resultados %}
+  <section class="tarjeta estado-vacio">
+    <h2>Todavía no hay solicitudes</h2>
+    <p>Cuando un usuario firme y envíe una solicitud aparecerá aquí con sus dos resultados de verificación.</p>
+    <a class="boton boton-principal" href="{{ url_for('solicitud') }}">Ir al formulario de solicitud</a>
+  </section>
+{% endif %}
+
+{% for r in resultados %}
+<article class="tarjeta revision">
+  <div class="revision-cabecera">
+    <div>
+      <span class="etiqueta">Solicitud #{{ r.id }} · {{ r.creado_en }}</span>
+      <h2>{{ r.nombre_solicitante }} <small>para {{ r.puesto }}</small></h2>
+      <p>{{ r.correo_solicitante }}</p>
+    </div>
+    {% if r.firma_valida and r.cadena.cadena_valida %}
+      <span class="pill pill-verde pill-grande">&#10004; Verificación completa</span>
+    {% else %}
+      <span class="pill pill-rojo pill-grande">&#9888; Revisar</span>
+    {% endif %}
+  </div>
+
+  <div class="rejilla-dos veredicto">
+    <div class="veredicto-item {% if r.firma_valida %}veredicto-ok{% else %}veredicto-mal{% endif %}">
+      <div class="veredicto-titulo">
+        <span class="veredicto-icono">{% if r.firma_valida %}&#10004;{% else %}&#10006;{% endif %}</span>
+        <div>
+          <h3>1. Firma de la solicitud</h3>
+          <p>¿Coincide la firma con la cadena original usando la llave pública del certificado adjunto?</p>
+        </div>
+      </div>
+      <strong class="resultado-texto">{{ 'VÁLIDA' if r.firma_valida else 'NO VÁLIDA' }}</strong>
+    </div>
+
+    <div class="veredicto-item {% if r.cadena.cadena_valida %}veredicto-ok{% else %}veredicto-mal{% endif %}">
+      <div class="veredicto-titulo">
+        <span class="veredicto-icono">{% if r.cadena.cadena_valida %}&#10004;{% else %}&#10006;{% endif %}</span>
+        <div>
+          <h3>2. Cadena de confianza</h3>
+          <p>¿El certificado fue emitido realmente por la autoridad administradora?</p>
+        </div>
+      </div>
+      <strong class="resultado-texto">{{ 'CONFIABLE' if r.cadena.cadena_valida else 'NO CONFIABLE' }}</strong>
+    </div>
+  </div>
+
+  <details class="detalles">
+    <summary>Ver comprobaciones de la cadena y datos del certificado</summary>
+    <div class="detalles-contenido">
+      <ul class="lista-chequeos">
+        <li>
+          {% if r.cadena.raiz_valida %}&#10004;{% else %}&#10006;{% endif %}
+          El certificado de la autoridad es válido contra sí mismo (autofirmado).
+        </li>
+        <li>
+          {% if r.cadena.emitido_por_admin %}&#10004;{% else %}&#10006;{% endif %}
+          La firma del certificado del usuario verifica con la llave pública de la autoridad
+          y el emisor coincide con el administrador.
+        </li>
+        <li>
+          {% if r.cadena.vigente %}&#10004;{% else %}&#10006;{% endif %}
+          La fecha actual está dentro del periodo de vigencia de ambos certificados.
+        </li>
+      </ul>
+      <table class="tabla-parametros">
+        <tr><th>Sujeto</th><td><code>{{ r.sujeto }}</code></td></tr>
+        <tr><th>Emisor</th><td><code>{{ r.emisor }}</code></td></tr>
+        <tr><th>Huella SHA-512 del certificado</th><td><code>{{ r.huella_certificado[:32] }}…</code></td></tr>
+      </table>
+    </div>
+  </details>
+
+  <details class="detalles">
+    <summary>Ver cadena original y firma hexadecimal</summary>
+    <div class="detalles-contenido">
+      <pre class="codigo">{{ r.cadena_original }}</pre>
+      <pre class="codigo firma">{{ r.firma_hex }}</pre>
+    </div>
+  </details>
+
+  {% if r.experiencia %}
+    <p class="experiencia"><strong>Experiencia:</strong> {{ r.experiencia }}</p>
+  {% endif %}
+</article>
+{% endfor %}
+
+{% endblock %}

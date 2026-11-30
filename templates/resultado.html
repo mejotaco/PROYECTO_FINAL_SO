@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block titulo %}Material descargado · PKI Interna{% endblock %}
+{% block contenido %}
+
+<section class="resultado">
+  <span class="pill pill-verde">Generación completada</span>
+  <h1>{{ titulo }}</h1>
+  <p class="hero-texto">{{ subtitulo }}</p>
+
+  {% if advertencia %}
+    <div class="aviso aviso-error" role="alert">
+      <span class="aviso-icono">&#9888;</span>
+      <span>{{ advertencia }}</span>
+    </div>
+  {% endif %}
+
+  <div class="aviso aviso-adjunto" role="status">
+    <span class="aviso-icono">&#11015;</span>
+    <span><strong>Descarga automática iniciada.</strong> Se descargó un archivo ZIP con los
+    tres archivos. Si tu navegador lo bloqueó, usa los enlaces de abajo.</span>
+  </div>
+
+  <div class="acciones-form">
+    <a id="descarga-auto" class="boton boton-principal"
+       href="{{ descargas.zip_url }}" download="{{ descargas.zip_nombre }}">
+      Descargar los 3 archivos (.zip) de nuevo
+    </a>
+    <a class="boton boton-secundario" href="{{ volver }}">Volver al panel</a>
+  </div>
+
+  <h2>Archivos individuales</h2>
+  <ul class="lista-archivos">
+    {% for archivo in descargas.archivos %}
+      <li>
+        <div>
+          <strong>{{ archivo.descripcion }}</strong>
+          <code>{{ archivo.nombre }}</code>
+        </div>
+        <a class="boton boton-pequeno" href="{{ archivo.url }}" download="{{ archivo.nombre }}">Descargar</a>
+      </li>
+    {% endfor %}
+  </ul>
+
+  <div class="aviso aviso-error" role="alert">
+    <span class="aviso-icono">&#9888;</span>
+    <span><strong>No compartas ni pierdas tu llave privada.</strong> El servidor no la guarda:
+    si la borras, tendrás que regenerar tu material y las firmas antiguas dejarán de ser válidas.</span>
+  </div>
+</section>
+
+{% endblock %}
+{% block scripts %}
+<script>
+  window.addEventListener('DOMContentLoaded', function () {
+    var enlace = document.getElementById('descarga-auto');
+    if (enlace) { enlace.click(); }
+  });
+</script>
+{% endblock %}
