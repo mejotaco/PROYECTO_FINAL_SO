@@ -40,9 +40,24 @@ def test_paginas_principales(cliente):
     assert "Todavía no hay solicitudes" in cliente.get("/revision").get_data(as_text=True)
 
 
+def test_formularios_muestran_datos_fijos_y_requisito_de_identidad(cliente):
+    campos_fijos = ('name="organizacion"', 'name="pais"', 'name="estado"', 'name="ciudad"')
+    administrador = cliente.get("/administrador").get_data(as_text=True)
+    usuario = cliente.get("/usuario").get_data(as_text=True)
+    solicitud = cliente.get("/solicitud").get_data(as_text=True)
+
+    for campo in campos_fijos:
+        assert campo not in administrador
+        assert campo not in usuario
+    assert "Instituto Tecnológico de Tuxtla Gutiérrez" in administrador
+    assert "Instituto Tecnológico de Tuxtla Gutiérrez" in usuario
+    assert "deben coincidir con la identidad del certificado" in solicitud
+
+
 def test_admin_genera_tres_archivos_y_no_guarda_llave(cliente, app):
     respuesta = cliente.post("/administrador", data=DATOS_ADMIN)
     assert respuesta.status_code == 200
+    assert "no-store" in respuesta.headers["Cache-Control"]
     html = respuesta.get_data(as_text=True)
     archivos = descargas_del_html(html)
     assert len(archivos) == 3
@@ -84,6 +99,7 @@ def test_flujo_completo_y_verificacion_independiente(cliente, app):
         {"llave_admin": ("admin_privada.pem", llave_admin)},
     )
     assert respuesta_usuario.status_code == 200
+    assert "no-store" in respuesta_usuario.headers["Cache-Control"]
     paquete_usuario = descargas_del_html(respuesta_usuario.get_data(as_text=True))
     llave_usuario = next(v for k, v in paquete_usuario.items() if "llave_privada" in k)
     cert_usuario = next(v for k, v in paquete_usuario.items() if "certificado" in k)

@@ -5,32 +5,29 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
+from cryptography.x509.oid import NameOID
+
 from .errores import ErrorCriptografia
 from .firma_admin import FirmaElectronicaAdmin
 from .firma_user import FirmaElectronicaUser
 from .repositorio import Repositorio
 
-CAMPOS_IDENTIDAD = (
-    "nombre",
-    "organizacion",
-    "correo",
-    "unidad",
-    "pais",
-    "estado",
-    "ciudad",
-)
+ORGANIZACION_PKI = "Instituto Tecnológico de Tuxtla Gutiérrez"
+PAIS_PKI = "MX"
+ESTADO_PKI = "Chiapas"
+CIUDAD_PKI = "Tuxtla Gutierrez"
 
 
 def datos_identidad(datos: dict[str, Any]) -> dict[str, str]:
-    """Extrae solo los campos del DN, con valores por defecto de la guia."""
+    """Combina los campos variables del titular con los valores fijos de la guia."""
     return {
-        campo: str(datos.get(campo, "") or "").strip()
-        for campo in CAMPOS_IDENTIDAD
-    } | {
-        "pais": str(datos.get("pais") or "MX").strip(),
-        "estado": str(datos.get("estado") or "Chiapas").strip(),
-        "ciudad": str(datos.get("ciudad") or "Tuxtla Gutierrez").strip(),
+        "nombre": str(datos.get("nombre", "") or "").strip(),
+        "organizacion": ORGANIZACION_PKI,
+        "correo": str(datos.get("correo", "") or "").strip(),
         "unidad": str(datos.get("unidad") or "").strip(),
+        "pais": PAIS_PKI,
+        "estado": ESTADO_PKI,
+        "ciudad": CIUDAD_PKI,
     }
 
 
@@ -88,6 +85,15 @@ class ServicioPKI:
         cert_admin = plantilla.cargar_certificado(
             admin_fila["certificado"].encode("utf-8")
         )
+        ahora = datetime.now(timezone.utc)
+        if not plantilla.verificar_raiz(cert_admin):
+            raise ErrorCriptografia(
+                "El certificado de administrador no es una raíz válida contra sí misma."
+            )
+        if not plantilla._esta_vigente(cert_admin, ahora):
+            raise ErrorCriptografia(
+                "El certificado de administrador está vencido o aún no es vigente."
+            )
         clave_admin = plantilla.cargar_llave_privada(llave_admin_pem)
         if (
             clave_admin.public_key().public_numbers()
@@ -149,6 +155,24 @@ class ServicioPKI:
             raise ErrorCriptografia(
                 "La llave privada no corresponde al certificado subido. "
                 "Verifica que sea el par generado junto con ese certificado."
+            )
+
+        nombres_certificado = certificado.subject.get_attributes_for_oid(
+            NameOID.COMMON_NAME
+        )
+        correos_certificado = certificado.subject.get_attributes_for_oid(
+            NameOID.EMAIL_ADDRESS
+        )
+        if (
+            not nombres_certificado
+            or datos["nombre"].strip() != nombres_certificado[0].value
+            or not correos_certificado
+            or datos["correo"].strip().casefold()
+            != correos_certificado[0].value.casefold()
+        ):
+            raise ErrorCriptografia(
+                "El nombre y correo de la solicitud deben coincidir con los del "
+                "certificado del firmante."
             )
 
         cadena_original = construir_cadena_original(datos)

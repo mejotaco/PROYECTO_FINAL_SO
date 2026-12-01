@@ -19,18 +19,18 @@
 <div class="disposicion-dos">
   <section class="tarjeta">
     <h2>Datos del titular</h2>
+    <p class="ayuda">
+      La organización y ubicación se fijan según la guía:
+      Instituto Tecnológico de Tuxtla Gutiérrez · MX · Chiapas · Tuxtla Gutierrez.
+    </p>
     <form class="formulario" method="post"
           {% if administrador %}
           data-confirm="¿Regenerar la autoridad? Esto invalidará TODOS los certificados de usuario emitidos hasta ahora y sus firmas. Esta acción no se puede deshacer."
           {% endif %}>
       <div class="rejilla-dos">
         {{ campo('nombre', 'Nombre completo / CN', administrador.nombre if administrador else '', placeholder='Ej. Ana López') }}
-        {{ campo('organizacion', 'Organización', administrador.organizacion if administrador else 'Instituto Tecnológico de Tuxtla Gutiérrez') }}
         {{ campo('correo', 'Correo electrónico', administrador.correo if administrador else '', tipo='email', placeholder='ana@organizacion.mx') }}
         {{ campo('unidad', 'Unidad / departamento', administrador.unidad if administrador else 'Centro de Cómputo', requerido=false) }}
-        {{ campo('pais', 'País (2 letras)', administrador.pais if administrador else 'MX') }}
-        {{ campo('estado', 'Estado', administrador.estado if administrador else 'Chiapas') }}
-        {{ campo('ciudad', 'Ciudad', administrador.ciudad if administrador else 'Tuxtla Gutierrez') }}
       </div>
       <div class="acciones-form">
         <button class="boton boton-principal" type="submit">

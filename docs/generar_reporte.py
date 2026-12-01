@@ -231,7 +231,8 @@ def construir() -> None:
         Spacer(1, 3 * mm),
         par("3.1 Generación de la autoridad (panel de administrador)", "H2"),
         par(
-            "El formulario recoge los datos de identidad. El sistema genera la llave privada "
+            "El formulario recoge el nombre, correo y unidad del titular; la organización y "
+            "ubicación (MX, Chiapas y Tuxtla Gutierrez) se fijan conforme a la guía. El sistema genera la llave privada "
             "RSA-2048, deriva la llave pública, construye el CSR con esos datos y firma el CSR "
             "consigo mismo. Resultado: certificado autofirmado con <i>BasicConstraints(ca=True)</i> "
             "y <i>keyCertSign</i>. Los tres archivos (privada, pública y certificado) se empaquetan "
@@ -250,7 +251,8 @@ def construir() -> None:
         par(
             "El usuario completa el formulario y vuelve a subir su llave privada (el servidor no "
             "la conservó) junto con su certificado. El sistema construye una cadena original "
-            "canónica, verifica que la llave corresponda al certificado y calcula la firma:",
+            "canónica, verifica que la llave corresponda al certificado y que el nombre y correo "
+            "coincidan con la identidad del certificado antes de calcular la firma:",
         ),
         Preformatted(
             "SOLICITUD_DE_EMPLEO|nombre=...|correo=...|puesto=...|experiencia=...|fecha=...\n"
@@ -292,7 +294,8 @@ def construir() -> None:
             "El requisito más delicado del trabajo se resolvió con una regla estricta: en ninguna "
             "tabla, archivo, sesión ni caché del servidor existe una llave privada. Las llaves se "
             "generan en memoria, se entregan al navegador dentro de la respuesta HTTP y se "
-            "descartan al terminar la petición. Solo los certificados (información pública) se "
+            "descartan al terminar la petición. Esa respuesta usa <font face='Courier'>Cache-Control: no-store</font> "
+            "para impedir que se almacene en cachés HTTP. Solo los certificados (información pública) se "
             "persisten como texto PEM para servir de ancla de confianza.",
         ),
         viñeta(
@@ -371,20 +374,21 @@ def construir() -> None:
     historia += [
         par("7. Pruebas y verificación", "H1"),
         par(
-            "Se escribieron 12 pruebas con pytest que se ejecutan con "
-            "<font face='Courier'>python -m pytest -q</font> (resultado: 12 passed). Cubren:",
+            "Se escribieron 18 pruebas con pytest que se ejecutan con "
+            "<font face='Courier'>python -m pytest -q</font> (resultado: 18 passed). Cubren:",
         ),
         viñeta("Herencia real, imposibilidad de instanciar la clase abstracta, getters/setters y validaciones."),
-        viñeta("Generación RSA-2048, certificado autofirmado, vigencia de 1825 días y longitud del DN."),
+        viñeta("Generación RSA-2048, certificado autofirmado, vigencia exacta de 1825 días y valores DN fijados por la guía."),
         viñeta("Firma y verificación SHA-512; alteración del documento o de la firma; hexadecimal inválido."),
+        viñeta("Firma hexadecimal alterada en cualquier posición, vigencia fuera de rango y rechazo de una autoridad inválida o vencida."),
         viñeta("Cadena de confianza correcta y fallo al regenerar la autoridad; firma antigua sigue siendo matemáticamente válida."),
         viñeta("Fallo controlado sin autoridad, llave de administrador incorrecta y llave de usuario incorrecta."),
-        viñeta("Flujo HTTP completo: descarga de tres archivos, ausencia de llaves privadas en la BD, firma de solicitud y verificación independiente tras alterar la cadena original."),
+        viñeta("Flujo HTTP completo: descarga de tres archivos con respuestas no-cache, ausencia de llaves privadas en la BD, y rechazo de solicitudes cuya identidad no coincide con el certificado."),
         par("8. Ejecución del sistema", "H1"),
         Preformatted(
             "pip install -r requirements.txt\n"
             "python app.py                 # http://127.0.0.1:5000\n"
-            "python -m pytest -q           # 12 pruebas\n"
+            "python -m pytest -q           # 18 pruebas\n"
             "dot -Tsvg docs/diagrama_eer.dot -o docs/diagrama_eer.svg",
             estilos["Codigo"],
         ),
@@ -406,8 +410,8 @@ def construir() -> None:
             "<b>Entregables incluidos:</b> código fuente, <font face='Courier'>REPORTE.pdf</font>, "
             "<font face='Courier'>docs/diagrama_eer.{dot,svg,png,md}</font>, "
             "<font face='Courier'>database/schema.sql</font> y "
-            "<font face='Courier'>tests/</font>. El enlace al repositorio público debe completarse "
-            "en la portada antes de subir el documento a Teams.",
+            "<font face='Courier'>tests/</font>. El enlace público al repositorio "
+            "aparece en la portada y debe mantenerse accesible al subir el documento a Teams.",
             "Cuerpo",
         ),
     ]

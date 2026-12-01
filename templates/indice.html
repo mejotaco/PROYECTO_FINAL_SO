@@ -3,28 +3,31 @@
 {% block contenido %}
 
 <section class="hero">
-  <div>
+  <div class="encabezado-pagina">
     <span class="etiqueta">Tema VI · Protección y seguridad</span>
-    <h1>Firma digital interna</h1>
+    <h1>Firmas digitales, de forma sencilla</h1>
     <p class="hero-texto">
-      Un administrador actúa como autoridad certificadora: emite su propio certificado
-      autofirmado y respalda los certificados de los usuarios. Cada persona descarga
-      su llave privada y la conserva fuera del sistema.
+      Configura una autoridad, crea una identidad digital y firma una solicitud
+      sin perder de vista quién debe hacer cada paso.
     </p>
     <div class="hero-acciones">
-      <a class="boton boton-principal" href="{{ url_for('administrador') }}">1. Panel de administrador</a>
-      <a class="boton boton-secundario" href="{{ url_for('usuario') }}">2. Panel de usuario</a>
+      {% if administrador %}
+        <a class="boton boton-principal" href="{{ url_for('usuario') }}">Continuar como usuario</a>
+      {% else %}
+        <a class="boton boton-principal" href="{{ url_for('administrador') }}">Comenzar configuración</a>
+      {% endif %}
+      <a class="boton boton-secundario" href="{{ url_for('revision') }}">Ver solicitudes</a>
     </div>
   </div>
   <div class="tarjeta-estado">
-    <h2>Estado del sistema</h2>
+    <h2>Estado actual</h2>
     <ul class="lista-estado">
       <li>
         <span>Autoridad certificadora</span>
         {% if administrador %}
-          <strong class="pill pill-verde">Configurada · v{{ administrador.version }}</strong>
+          <strong class="estado-mini">Activa · v{{ administrador.version }}</strong>
         {% else %}
-          <strong class="pill pill-rojo">Pendiente</strong>
+          <strong class="estado-mini pendiente">Pendiente</strong>
         {% endif %}
       </li>
       <li><span>Usuarios registrados</span><strong class="pill">{{ total_usuarios }}</strong></li>

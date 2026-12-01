@@ -14,16 +14,32 @@
         <span>PKI Interna <small>Firma digital</small></span>
       </a>
       <nav aria-label="Navegación principal">
-        <a href="{{ url_for('indice') }}">Inicio</a>
-        <a href="{{ url_for('administrador') }}">Administrador</a>
-        <a href="{{ url_for('usuario') }}">Usuario</a>
-        <a href="{{ url_for('solicitud') }}">Solicitud de empleo</a>
-        <a href="{{ url_for('revision') }}">Revisión</a>
+        <a href="{{ url_for('indice') }}" class="{% if request.endpoint == 'indice' %}activo{% endif %}">Inicio</a>
+        <a href="{{ url_for('administrador') }}" class="{% if request.endpoint == 'administrador' %}activo{% endif %}">Autoridad</a>
+        <a href="{{ url_for('usuario') }}" class="{% if request.endpoint == 'usuario' %}activo{% endif %}">Usuario</a>
+        <a href="{{ url_for('solicitud') }}" class="{% if request.endpoint == 'solicitud' %}activo{% endif %}">Solicitud</a>
+        <a href="{{ url_for('revision') }}" class="{% if request.endpoint == 'revision' %}activo{% endif %}">Revisión</a>
       </nav>
     </div>
   </header>
 
   <main class="contenedor">
+    {% if request.endpoint in ['administrador', 'usuario', 'solicitud', 'revision'] %}
+      <nav class="flujo-trabajo" aria-label="Progreso del proceso">
+        <a class="flujo-paso {% if request.endpoint == 'administrador' %}activo{% endif %}" href="{{ url_for('administrador') }}">
+          <span>1</span> Configurar autoridad
+        </a>
+        <a class="flujo-paso {% if request.endpoint == 'usuario' %}activo{% endif %}" href="{{ url_for('usuario') }}">
+          <span>2</span> Crear identidad
+        </a>
+        <a class="flujo-paso {% if request.endpoint == 'solicitud' %}activo{% endif %}" href="{{ url_for('solicitud') }}">
+          <span>3</span> Firmar solicitud
+        </a>
+        <a class="flujo-paso {% if request.endpoint == 'revision' %}activo{% endif %}" href="{{ url_for('revision') }}">
+          <span>4</span> Revisar resultados
+        </a>
+      </nav>
+    {% endif %}
     {% with mensajes = get_flashed_messages(with_categories=true) %}
       {% if mensajes %}
         <div class="avisos">
@@ -46,6 +62,21 @@
   </footer>
 
   <script>
+    document.querySelectorAll('input[type="file"]').forEach(function (entrada) {
+      entrada.addEventListener('change', function () {
+        if (!entrada.files || !entrada.files.length) return;
+        var ayuda = entrada.closest('.campo');
+        if (!ayuda) return;
+        var existente = ayuda.querySelector('.archivo-seleccionado');
+        if (!existente) {
+          existente = document.createElement('small');
+          existente.className = 'archivo-seleccionado ayuda';
+          ayuda.appendChild(existente);
+        }
+        existente.textContent = 'Archivo seleccionado: ' + entrada.files[0].name;
+      });
+    });
+
     document.querySelectorAll('form.formulario').forEach(function (formulario) {
       formulario.addEventListener('submit', function (evento) {
         if (formulario.dataset.confirm) {

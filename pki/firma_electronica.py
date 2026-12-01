@@ -13,7 +13,7 @@ from abc import ABC, abstractmethod
 from datetime import datetime, timedelta, timezone
 
 from cryptography import x509
-from cryptography.exceptions import InvalidSignature
+from cryptography.exceptions import InvalidSignature, UnsupportedAlgorithm
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from cryptography.x509.oid import NameOID
@@ -223,6 +223,35 @@ class FirmaElectronica(ABC):
     def exportar_certificado(self, certificado: x509.Certificate) -> bytes:
         return certificado.public_bytes(serialization.Encoding.PEM)
 
+    @staticmethod
+    def _verificar_firma_certificado(
+        certificado: x509.Certificate, certificado_emisor: x509.Certificate
+    ) -> bool:
+        try:
+            if not isinstance(
+                certificado.signature_algorithm_parameters, padding.PKCS1v15
+            ) or not isinstance(certificado.signature_hash_algorithm, hashes.SHA512):
+                return False
+            llave_publica = certificado_emisor.public_key()
+            if not isinstance(llave_publica, rsa.RSAPublicKey):
+                return False
+            llave_publica.verify(
+                certificado.signature,
+                certificado.tbs_certificate_bytes,
+                padding.PKCS1v15(),
+                hashes.SHA512(),
+            )
+            return True
+        except (InvalidSignature, UnsupportedAlgorithm, ValueError, TypeError):
+            return False
+
+    def verificar_raiz(self, certificado_admin: x509.Certificate) -> bool:
+        """Comprueba que la raiz sea autofirmada con RSA y SHA-512."""
+        return (
+            certificado_admin.subject == certificado_admin.issuer
+            and self._verificar_firma_certificado(certificado_admin, certificado_admin)
+        )
+
     def _construir_certificado(
         self,
         csr: x509.CertificateSigningRequest,
@@ -232,14 +261,15 @@ class FirmaElectronica(ABC):
         es_autoridad: bool,
     ) -> x509.Certificate:
         ahora = datetime.now(timezone.utc)
+        inicio_vigencia = ahora - timedelta(minutes=5)
         return (
             x509.CertificateBuilder()
             .subject_name(csr.subject)
             .issuer_name(emisor)
             .public_key(csr.public_key())
             .serial_number(x509.random_serial_number())
-            .not_valid_before(ahora - timedelta(minutes=5))
-            .not_valid_after(ahora + timedelta(days=self.dias_vigencia))
+            .not_valid_before(inicio_vigencia)
+            .not_valid_after(inicio_vigencia + timedelta(days=self.dias_vigencia))
             .add_extension(
                 x509.BasicConstraints(ca=es_autoridad, path_length=None), critical=True
             )

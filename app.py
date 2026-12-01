@@ -102,6 +102,13 @@ def crear_app(config: dict[str, Any] | None = None) -> Flask:
             "zip_nombre": f"{base}_material_pki.zip",
         }
 
+    def resultado_con_llaves(**contexto: Any) -> tuple[str, dict[str, str]]:
+        return render_template("resultado.html", **contexto), {
+            "Cache-Control": "no-store, no-cache, max-age=0",
+            "Pragma": "no-cache",
+            "Expires": "0",
+        }
+
     def validar_solicitud(datos: dict[str, Any]) -> None:
         for campo, etiqueta in (
             ("nombre", "nombre del solicitante"),
@@ -137,8 +144,7 @@ def crear_app(config: dict[str, Any] | None = None) -> Flask:
                 else "Certificado autofirmado de la autoridad creado correctamente."
             )
             flash(mensaje, "error" if regenerando else "exito")
-            return render_template(
-                "resultado.html",
+            return resultado_con_llaves(
                 titulo="Material de la autoridad certificadora",
                 subtitulo="Tus tres archivos están listos para descargar.",
                 descargas=descargas,
@@ -174,8 +180,7 @@ def crear_app(config: dict[str, Any] | None = None) -> Flask:
                 return redirect(url_for("usuario"))
             descargas = preparar_descargas(paquete)
             flash("Certificado de usuario emitido y firmado por la autoridad.", "exito")
-            return render_template(
-                "resultado.html",
+            return resultado_con_llaves(
                 titulo="Tu material de firma digital",
                 subtitulo="Tus tres archivos están listos para descargar.",
                 descargas=descargas,

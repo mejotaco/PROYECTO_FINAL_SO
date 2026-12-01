@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from cryptography import x509
+from cryptography.x509.oid import NameOID
 
 from pki import (
     ErrorCriptografia,
@@ -51,8 +52,44 @@ def test_llaves_y_certificado_autofirmado():
         x509.NameOID.COMMON_NAME
     )[0].value == DATOS_ADMIN["nombre"]
     assert admin.verificar_raiz(certificado) is True
-    dias = (certificado.not_valid_after_utc - certificado.not_valid_before_utc).days
-    assert dias == 1825
+    vigencia = certificado.not_valid_after_utc - certificado.not_valid_before_utc
+    assert vigencia == timedelta(days=1825)
+
+
+def test_servicio_usa_parametros_dn_fijos_de_la_guia(app):
+    servicio: ServicioPKI = app.extensions["servicio"]
+    admin = servicio.generar_administrador(
+        {
+            **DATOS_ADMIN,
+            "organizacion": "Otra organización",
+            "pais": "US",
+            "estado": "Otro estado",
+            "ciudad": "Otra ciudad",
+        }
+    )
+    cert_admin = x509.load_pem_x509_certificate(admin["certificado"])
+    nombre_oids = (
+        (NameOID.ORGANIZATION_NAME, "Instituto Tecnológico de Tuxtla Gutiérrez"),
+        (NameOID.COUNTRY_NAME, "MX"),
+        (NameOID.STATE_OR_PROVINCE_NAME, "Chiapas"),
+        (NameOID.LOCALITY_NAME, "Tuxtla Gutierrez"),
+    )
+    for oid, valor_esperado in nombre_oids:
+        assert cert_admin.subject.get_attributes_for_oid(oid)[0].value == valor_esperado
+
+    usuario = servicio.generar_usuario(
+        {
+            **DATOS_USUARIO,
+            "organizacion": "Otra organización",
+            "pais": "US",
+            "estado": "Otro estado",
+            "ciudad": "Otra ciudad",
+        },
+        admin["llave_privada"],
+    )
+    cert_usuario = x509.load_pem_x509_certificate(usuario["certificado"])
+    for oid, valor_esperado in nombre_oids:
+        assert cert_usuario.subject.get_attributes_for_oid(oid)[0].value == valor_esperado
 
 
 def test_usuario_no_puede_autofirmarse():
@@ -73,6 +110,10 @@ def test_firma_y_verificacion_independientes():
     assert firmante.verificar_firma(cadena, firma, clave.public_key()) is True
     assert firmante.verificar_firma(cadena + " ", firma, clave.public_key()) is False
     assert firmante.verificar_firma(cadena, firma[:-2] + "00", clave.public_key()) is False
+    posicion = len(firma) // 2
+    caracter = "0" if firma[posicion] != "0" else "1"
+    firma_alterada = firma[:posicion] + caracter + firma[posicion + 1 :]
+    assert firmante.verificar_firma(cadena, firma_alterada, clave.public_key()) is False
     with pytest.raises(ErrorCriptografia):
         firmante.verificar_firma(cadena, "xyz", clave.public_key())
 
@@ -143,3 +184,68 @@ def test_usuario_requiere_autoridad_y_llave_correcta(app):
         servicio.generar_usuario(DATOS_USUARIO, privada_otra)
     assert len(servicio.repositorio.listar_usuarios()) == 0
     assert admin["certificado"]
+
+
+def test_solicitud_rechaza_nombre_o_correo_distintos_del_certificado(app):
+    servicio: ServicioPKI = app.extensions["servicio"]
+    admin = servicio.generar_administrador(DATOS_ADMIN)
+    usuario = servicio.generar_usuario(DATOS_USUARIO, admin["llave_privada"])
+
+    for datos in (
+        {**DATOS_SOLICITUD, "nombre": "Otra Persona"},
+        {**DATOS_SOLICITUD, "correo": "otra@ittg.mx"},
+    ):
+        with pytest.raises(ErrorCriptografia, match="coincidir"):
+            servicio.crear_solicitud(
+                datos, usuario["llave_privada"], usuario["certificado"]
+            )
+
+    assert servicio.repositorio.contar_solicitudes() == 0
+
+
+def test_vigencia_rechaza_fechas_antes_y_despues(app):
+    servicio: ServicioPKI = app.extensions["servicio"]
+    admin = servicio.generar_administrador(DATOS_ADMIN)
+    certificado = x509.load_pem_x509_certificate(admin["certificado"])
+    verificador = FirmaElectronicaUser(**DATOS_USUARIO)
+
+    antes = certificado.not_valid_before_utc - timedelta(seconds=1)
+    despues = certificado.not_valid_after_utc + timedelta(seconds=1)
+
+    assert verificador._esta_vigente(certificado, antes) is False
+    assert verificador._esta_vigente(certificado, despues) is False
+    assert verificador._esta_vigente(certificado, certificado.not_valid_before_utc) is True
+    assert verificador._esta_vigente(certificado, certificado.not_valid_after_utc) is True
+
+
+def test_emision_rechaza_raiz_no_autofirmada(app):
+    servicio: ServicioPKI = app.extensions["servicio"]
+    admin = servicio.generar_administrador(DATOS_ADMIN)
+    usuario = servicio.generar_usuario(DATOS_USUARIO, admin["llave_privada"])
+
+    datos_admin = servicio.repositorio.obtener_administrador()
+    datos_admin["certificado"] = usuario["certificado"].decode("utf-8")
+    servicio.repositorio.guardar_administrador(datos_admin)
+
+    with pytest.raises(ErrorCriptografia, match="raíz válida"):
+        servicio.generar_usuario(
+            {**DATOS_USUARIO, "correo": "otro@ittg.mx", "nombre": "Otro Usuario"},
+            admin["llave_privada"],
+        )
+
+
+def test_cadena_rechaza_certificado_firmado_por_otro_admin(app):
+    servicio: ServicioPKI = app.extensions["servicio"]
+    admin_uno = servicio.generar_administrador(DATOS_ADMIN)
+    usuario = servicio.generar_usuario(DATOS_USUARIO, admin_uno["llave_privada"])
+
+    admin_dos = servicio.generar_administrador(
+        {**DATOS_ADMIN, "nombre": "Autoridad Distinta", "correo": "otra@ittg.mx"}
+    )
+    verificador = FirmaElectronicaUser(**DATOS_USUARIO)
+    cert_usuario = verificador.cargar_certificado(usuario["certificado"])
+    cert_admin_dos = verificador.cargar_certificado(admin_dos["certificado"])
+
+    resultado = verificador.verificar_cadena(cert_usuario, cert_admin_dos)
+    assert resultado["emitido_por_admin"] is False
+    assert resultado["cadena_valida"] is False
