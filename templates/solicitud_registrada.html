@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+{% block titulo %}Solicitud registrada · PKI Interna{% endblock %}
+{% block contenido %}
+
+<section class="resultado">
+  <span class="pill pill-pendiente">Pendiente de firma del administrador</span>
+  <h1>Solicitud registrada</h1>
+  <p>Administración revisará tus datos y firmará el CSR al aprobar la solicitud.</p>
+
+  <div class="bloque-seguimiento">
+    <h2>Guarda la información de seguimiento</h2>
+    <p>El código se muestra una sola vez. Descarga el archivo o guarda estos datos para consultar el estado y obtener el material cuando el administrador firme.</p>
+    <p>Folio: <strong id="folio-seguimiento">{{ solicitud_id }}</strong></p>
+    <p>Código de seguimiento:</p>
+    <code id="codigo-seguimiento">{{ codigo_seguimiento }}</code>
+    <p>
+      <a class="boton boton-secundario"
+         href="data:text/plain;charset=utf-8,{{ ('Folio: ' ~ solicitud_id ~ '\nCódigo de seguimiento: ' ~ codigo_seguimiento) | urlencode }}"
+         download="seguimiento_{{ solicitud_id }}.txt">
+        Descargar folio y código (.txt)
+      </a>
+    </p>
+  </div>
+
+  <div class="aviso aviso-info" role="status">
+    {{ icon('informacion', 'aviso-icono') }}
+    <span>El CSR fue enviado, pero no se entrega ninguna llave descargable. La llave privada permanece en el almacenamiento local de este navegador hasta que se confirme la firma.</span>
+  </div>
+
+  <div class="acciones-form">
+    <a class="boton boton-principal" href="{{ url_for('consultar_estado_certificado') }}">
+      Consultar estado
+    </a>
+    <a class="boton boton-secundario" href="{{ url_for('usuario') }}">Volver al panel</a>
+  </div>
+</section>
+
+{% endblock %}

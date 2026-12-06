@@ -17,12 +17,19 @@ from flask import (
     redirect,
     render_template,
     request,
+    send_file,
     url_for,
 )
 
 from pki.errores import ErrorCriptografia
 from pki.repositorio import Repositorio
-from pki.servicios import ServicioPKI
+from pki.servicios import (
+    CIUDAD_PKI,
+    ESTADO_PKI,
+    ORGANIZACION_PKI,
+    PAIS_PKI,
+    ServicioPKI,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 CONFIG_POR_DEFECTO = {
@@ -77,12 +84,23 @@ def crear_app(config: dict[str, Any] | None = None) -> Flask:
                 paquete["llave_publica"],
                 "Llave pública",
             ),
-            (
-                f"{base}_certificado.pem",
-                paquete["certificado"],
-                "Certificado X.509",
-            ),
         ]
+        if "solicitud" in paquete:
+            archivos.append(
+                (
+                    f"{base}_solicitud_firma.pem",
+                    paquete["solicitud"],
+                    "Solicitud de certificado (CSR)",
+                )
+            )
+        else:
+            archivos.append(
+                (
+                    f"{base}_certificado.pem",
+                    paquete["certificado"],
+                    "Certificado X.509",
+                )
+            )
         buffer = io.BytesIO()
         with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as comprimido:
             for nombre, contenido, _ in archivos:
@@ -102,12 +120,17 @@ def crear_app(config: dict[str, Any] | None = None) -> Flask:
             "zip_nombre": f"{base}_material_pki.zip",
         }
 
-    def resultado_con_llaves(**contexto: Any) -> tuple[str, dict[str, str]]:
-        return render_template("resultado.html", **contexto), {
+    def respuesta_sin_cache(
+        plantilla: str, **contexto: Any
+    ) -> tuple[str, dict[str, str]]:
+        return render_template(plantilla, **contexto), {
             "Cache-Control": "no-store, no-cache, max-age=0",
             "Pragma": "no-cache",
             "Expires": "0",
         }
+
+    def resultado_con_llaves(**contexto: Any) -> tuple[str, dict[str, str]]:
+        return respuesta_sin_cache("resultado.html", **contexto)
 
     def validar_solicitud(datos: dict[str, Any]) -> None:
         for campo, etiqueta in (
@@ -158,7 +181,8 @@ def crear_app(config: dict[str, Any] | None = None) -> Flask:
                 volver=url_for("administrador"),
             )
         return render_template(
-            "administrador.html", administrador=repositorio.obtener_administrador()
+            "administrador.html",
+            administrador=repositorio.obtener_administrador(),
         )
 
     @app.route("/usuario", methods=["GET", "POST"])
@@ -173,28 +197,85 @@ def crear_app(config: dict[str, Any] | None = None) -> Flask:
                 )
                 return redirect(url_for("usuario"))
             try:
-                llave_admin = leer_archivo("llave_admin", "llave privada del administrador")
-                paquete = servicio.generar_usuario(request.form, llave_admin)
+                paquete = servicio.crear_solicitud_certificado(request.form)
             except ErrorCriptografia as error:
                 flash(str(error), "error")
                 return redirect(url_for("usuario"))
-            descargas = preparar_descargas(paquete)
-            flash("Certificado de usuario emitido y firmado por la autoridad.", "exito")
-            return resultado_con_llaves(
-                titulo="Tu material de firma digital",
-                subtitulo="Tus tres archivos están listos para descargar.",
-                descargas=descargas,
-                advertencia=(
-                    "Si regeneras tu llave, las firmas realizadas con el par anterior "
-                    "dejarán de verificarse. Conserva este par para firmar solicitudes."
-                ),
-                volver=url_for("usuario"),
+            return respuesta_sin_cache(
+                "solicitud_registrada.html",
+                solicitud_id=paquete["id"],
+                codigo_seguimiento=paquete["codigo_seguimiento"],
             )
         return render_template(
             "usuario.html",
             administrador=repositorio.obtener_administrador(),
             usuarios=repositorio.listar_usuarios(),
+            organizacion_pki=ORGANIZACION_PKI,
+            pais_pki=PAIS_PKI,
+            estado_pki=ESTADO_PKI,
+            ciudad_pki=CIUDAD_PKI,
         )
+
+    @app.route("/usuario/seguimiento", methods=["GET", "POST"])
+    def consultar_estado_certificado():
+        if request.method == "GET":
+            return render_template("estado_certificado.html")
+        try:
+            solicitud_id = int(request.form.get("solicitud_id", ""))
+            codigo = request.form.get("codigo_seguimiento", "").strip()
+            solicitud_estado = servicio.consultar_solicitud_certificado(
+                solicitud_id, codigo
+            )
+        except ErrorCriptografia as error:
+            return respuesta_sin_cache(
+                "estado_certificado.html",
+                error=str(error),
+                folio=request.form.get("solicitud_id", ""),
+                codigo=request.form.get("codigo_seguimiento", ""),
+            )
+        except ValueError:
+            return respuesta_sin_cache(
+                "estado_certificado.html",
+                error="El folio debe ser un número válido.",
+                folio=request.form.get("solicitud_id", ""),
+                codigo=request.form.get("codigo_seguimiento", ""),
+            )
+        return respuesta_sin_cache(
+            "estado_certificado.html",
+            solicitud=solicitud_estado,
+            folio=solicitud_id,
+            codigo=codigo,
+        )
+
+    @app.route("/usuario/certificado", methods=["POST"])
+    def descargar_certificado():
+        try:
+            solicitud_id = int(request.form.get("solicitud_id", ""))
+            codigo = request.form.get("codigo_seguimiento", "").strip()
+            solicitud_estado = servicio.consultar_solicitud_certificado(
+                solicitud_id, codigo
+            )
+        except ErrorCriptografia as error:
+            flash(str(error), "error")
+            return redirect(url_for("consultar_estado_certificado"))
+        except ValueError:
+            flash("El folio del certificado no es válido.", "error")
+            return redirect(url_for("consultar_estado_certificado"))
+        certificado = solicitud_estado.get("certificado_emitido")
+        if solicitud_estado["estado_solicitud"] != "autorizada" or not certificado:
+            flash("El certificado todavía no está autorizado.", "error")
+            return redirect(url_for("consultar_estado_certificado"))
+        nombre = f"certificado_solicitud_{solicitud_id}.pem"
+        respuesta = send_file(
+            io.BytesIO(certificado.encode("utf-8")),
+            mimetype="application/x-pem-file",
+            as_attachment=True,
+            download_name=nombre,
+            max_age=0,
+        )
+        respuesta.headers["Cache-Control"] = "no-store, no-cache, max-age=0"
+        respuesta.headers["Pragma"] = "no-cache"
+        return respuesta
 
     @app.route("/solicitud", methods=["GET", "POST"])
     def solicitud():
@@ -210,7 +291,7 @@ def crear_app(config: dict[str, Any] | None = None) -> Flask:
                 flash(str(error), "error")
                 return redirect(url_for("solicitud"))
             flash(
-                "Solicitud firmada y almacenada. Puedes verla en la revisión.",
+                "Solicitud firmada y enviada correctamente.",
                 "exito",
             )
             return render_template(
@@ -236,6 +317,36 @@ def crear_app(config: dict[str, Any] | None = None) -> Flask:
             administrador=admin,
             huella_admin=huella_admin,
         )
+
+    @app.route("/administrador/certificados", methods=["GET", "POST"])
+    def autorizar_certificado():
+        if request.method == "GET":
+            return render_template(
+                "autorizacion_certificados.html",
+                administrador=repositorio.obtener_administrador(),
+                solicitudes_pendientes=repositorio.listar_solicitudes_certificado_pendientes(),
+            )
+        try:
+            solicitud_id = int(request.form.get("solicitud_id", ""))
+            accion = request.form.get("accion", "autorizar")
+            if accion == "rechazar":
+                servicio.rechazar_solicitud_certificado(
+                    solicitud_id, request.form.get("motivo_rechazo", "")
+                )
+                flash("Solicitud rechazada.", "exito")
+                return redirect(url_for("autorizar_certificado"))
+            if accion != "autorizar":
+                raise ValueError("La acción indicada no es válida.")
+            llave_admin = leer_archivo("llave_admin", "llave privada del administrador")
+            servicio.autorizar_solicitud_certificado(solicitud_id, llave_admin)
+        except ErrorCriptografia as error:
+            flash(str(error), "error")
+            return redirect(url_for("autorizar_certificado"))
+        except ValueError:
+            flash("La solicitud de certificado indicada no es válida.", "error")
+            return redirect(url_for("autorizar_certificado"))
+        flash("Certificado autorizado y emitido correctamente.", "exito")
+        return redirect(url_for("autorizar_certificado"))
 
     return app
 

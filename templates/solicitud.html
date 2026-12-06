@@ -5,14 +5,13 @@
 
 <div class="cabecera-seccion">
   <div>
-    <span class="etiqueta">Paso 3 · Firma del documento</span>
+    <span class="etiqueta">Clientes · Firma del documento</span>
     <h1>Solicitud de empleo</h1>
     <p>Completa el formulario y firma la cadena original con tu llave privada.</p>
   </div>
 </div>
 
-<div class="disposicion-dos">
-  <section class="tarjeta">
+<section class="tarjeta">
     <h2>Datos de la solicitud</h2>
     <p class="ayuda">
       El nombre y el correo deben coincidir con la identidad del certificado que usarás para firmar.
@@ -29,16 +28,9 @@
         <small class="ayuda">Este texto forma parte de la cadena original: no lo modifiques después de firmar.</small>
       </div>
 
-      <div class="bloque-destacado">
-        <h3>Tu material de firma</h3>
-        <p>
-          El sistema no guarda tu llave privada, por eso debes volver a subirla.
-          Adjunta también el certificado que recibiste al generarla.
-        </p>
-        <div class="rejilla-dos">
-          {{ archivo('llave_privada', 'Llave privada (.pem)', ayuda='El par generado junto con el certificado.') }}
-          {{ archivo('certificado', 'Certificado X.509 (.pem)', ayuda='Debe estar registrado en el sistema.') }}
-        </div>
+      <div class="rejilla-dos">
+        {{ archivo('llave_privada', 'Llave privada (.pem)') }}
+        {{ archivo('certificado', 'Certificado autorizado (.pem)') }}
       </div>
 
       <div class="acciones-form">
@@ -46,19 +38,5 @@
       </div>
     </form>
   </section>
-
-  <aside class="tarjeta lateral">
-    <h2>Cómo se firma</h2>
-    <ol class="lista-numerada">
-      <li>Se construye una <strong>cadena original</strong> con los datos del formulario y la fecha.</li>
-      <li>Se calcula la firma RSA con <strong>SHA-512</strong> usando tu llave privada.</li>
-      <li>La firma se convierte a <strong>hexadecimal</strong> y se guarda junto al certificado.</li>
-    </ol>
-    <div class="aviso aviso-info compacto" role="alert">
-      <span class="aviso-icono">&#8505;</span>
-      <span>Cualquier cambio de un solo carácter en la cadena original hace que la firma deje de ser válida.</span>
-    </div>
-  </aside>
-</div>
 
 {% endblock %}

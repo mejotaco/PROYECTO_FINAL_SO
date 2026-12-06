@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% from '_form.html' import archivo %}
+{% from '_icons.html' import icon %}
+{% block titulo %}Autorizar certificados · PKI Interna{% endblock %}
+{% block contenido %}
+
+<div class="cabecera-seccion">
+  <div>
+    <span class="etiqueta">Administración</span>
+    <h1>Autorizar certificados</h1>
+    <p>Revisa los datos y el CSR. Al aprobar una solicitud, firmas y emites el certificado en la misma acción.</p>
+  </div>
+  <span class="pill">{{ solicitudes_pendientes|length }} pendiente(s)</span>
+</div>
+
+{% if not administrador %}
+  <div class="aviso aviso-error" role="alert">
+    {{ icon('alerta', 'aviso-icono') }}
+    <span>Configura primero la autoridad certificadora para autorizar certificados.</span>
+  </div>
+{% endif %}
+
+{% if solicitudes_pendientes %}
+  {% for solicitud in solicitudes_pendientes %}
+    <article class="tarjeta">
+      <div class="cabecera-seccion">
+        <div>
+          <span class="etiqueta">Solicitud #{{ solicitud.id }} · {{ solicitud.creado_en }}</span>
+          <h2>{{ solicitud.nombre }}</h2>
+          <p>{{ solicitud.correo }} · {{ solicitud.unidad or 'Sin unidad indicada' }}</p>
+        </div>
+      </div>
+      {% if solicitud.csr and administrador %}
+        <form class="formulario" method="post" enctype="multipart/form-data">
+          <input type="hidden" name="solicitud_id" value="{{ solicitud.id }}">
+          <input type="hidden" name="accion" value="autorizar">
+          {{ archivo('llave_admin', 'Llave privada de la autoridad (.pem)',
+                     ayuda='Se usa solo durante esta autorización y no se guarda.') }}
+          <button class="boton boton-principal" type="submit">
+            Aprobar datos, firmar CSR y emitir certificado
+          </button>
+        </form>
+      {% elif solicitud.csr %}
+        <div class="aviso aviso-error compacto" role="alert">
+          Configura la autoridad certificadora para firmar este CSR.
+        </div>
+      {% else %}
+        <div class="aviso aviso-advertencia compacto" role="status">
+          Esta solicitud anterior no tiene CSR. Pide al cliente que la vuelva a crear.
+        </div>
+      {% endif %}
+      {% if administrador %}
+        <details class="detalles">
+          <summary>Rechazar solicitud</summary>
+          <form class="formulario" method="post" data-confirm="¿Rechazar esta solicitud? El cliente podrá consultar el motivo con su código de seguimiento.">
+            <input type="hidden" name="solicitud_id" value="{{ solicitud.id }}">
+            <input type="hidden" name="accion" value="rechazar">
+            <div class="campo">
+              <label for="motivo-rechazo-{{ solicitud.id }}">Motivo del rechazo</label>
+              <textarea id="motivo-rechazo-{{ solicitud.id }}" name="motivo_rechazo"
+                        maxlength="500" rows="3" required></textarea>
+            </div>
+            <button class="boton boton-secundario" type="submit">Rechazar solicitud</button>
+          </form>
+        </details>
+      {% endif %}
+    </article>
+  {% endfor %}
+{% else %}
+  <section class="tarjeta estado-vacio">
+    <h2>No hay certificados pendientes</h2>
+    <p>Las nuevas solicitudes de clientes aparecerán aquí.</p>
+  </section>
+{% endif %}
+
+{% endblock %}

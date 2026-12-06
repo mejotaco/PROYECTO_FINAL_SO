@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% from '_icons.html' import icon %}
+{% block titulo %}Estado del certificado · PKI Interna{% endblock %}
+{% block contenido %}
+
+<div class="cabecera-seccion">
+  <div>
+    <span class="etiqueta">Clientes</span>
+    <h1>Estado del certificado</h1>
+    <p>Consulta la solicitud con el folio y el código que recibiste al crearla.</p>
+  </div>
+</div>
+
+{% if error %}
+  <div class="aviso aviso-error" role="alert">
+    {{ icon('alerta', 'aviso-icono') }}
+    <span>{{ error }}</span>
+  </div>
+{% endif %}
+
+<section class="tarjeta">
+  <form class="formulario" method="post">
+    <div class="rejilla-dos">
+      <div class="campo">
+        <label for="solicitud_id">Folio de la solicitud</label>
+        <input id="solicitud_id" name="solicitud_id" type="number" min="1"
+               value="{{ folio or '' }}" required>
+      </div>
+      <div class="campo">
+        <label for="codigo_seguimiento">Código de seguimiento</label>
+        <input id="codigo_seguimiento" name="codigo_seguimiento" type="password"
+               value="{{ codigo or '' }}" autocomplete="off" required>
+      </div>
+    </div>
+    <div class="acciones-form">
+      <button class="boton boton-principal" type="submit">Consultar estado</button>
+    </div>
+  </form>
+</section>
+
+{% if solicitud %}
+  <section class="tarjeta estado-solicitud"
+           data-estado-solicitud="{{ solicitud.estado_solicitud }}"
+           data-client-key-id="{{ solicitud.client_key_id or '' }}">
+    <span class="pill {% if solicitud.estado_solicitud == 'autorizada' %}pill-verde{% elif solicitud.estado_solicitud == 'rechazada' %}pill-rojo{% else %}pill-pendiente{% endif %}">
+      {{ 'Pendiente de firma del administrador' if solicitud.estado_solicitud == 'pendiente' else solicitud.estado_solicitud|capitalize }}
+    </span>
+    <h2>{{ solicitud.nombre }}</h2>
+    <p>Solicitud #{{ solicitud.id }} · recibida {{ solicitud.creado_en }} UTC</p>
+
+    {% if solicitud.estado_solicitud == 'autorizada' %}
+      {% if solicitud.client_key_id %}
+        <p>Administración aprobó y firmó el CSR. Desde este navegador puedes preparar las descargas del certificado y tus llaves.</p>
+        <form method="post" action="{{ url_for('descargar_certificado') }}"
+              data-preparar-llaves data-solicitud-id="{{ solicitud.id }}">
+          <input type="hidden" name="solicitud_id" value="{{ solicitud.id }}">
+          <input type="hidden" name="codigo_seguimiento" value="{{ codigo }}">
+          <button class="boton boton-principal" type="submit">
+            {{ icon('descargar') }} Preparar descargas
+          </button>
+        </form>
+        <p id="pki-descarga-mensaje" class="ayuda" role="status" aria-live="polite"></p>
+        <ul id="pki-archivos-descarga" class="lista-archivos" hidden></ul>
+      {% else %}
+        <p>Administración firmó el CSR. Esta solicitud es anterior al almacenamiento local; conserva la llave privada que descargaste al crearla.</p>
+        <form method="post" action="{{ url_for('descargar_certificado') }}">
+          <input type="hidden" name="solicitud_id" value="{{ solicitud.id }}">
+          <input type="hidden" name="codigo_seguimiento" value="{{ codigo }}">
+          <button class="boton boton-principal" type="submit">
+            {{ icon('descargar') }} Descargar certificado
+          </button>
+        </form>
+      {% endif %}
+    {% elif solicitud.estado_solicitud == 'rechazada' %}
+      <p>La solicitud no fue autorizada. Motivo: {{ solicitud.motivo_rechazo }}</p>
+      <p>Corrige los datos indicados y crea una nueva solicitud.</p>
+      {% if solicitud.client_key_id %}
+        <p id="pki-descarga-mensaje" class="ayuda" role="status" aria-live="polite"></p>
+      {% endif %}
+    {% else %}
+      <p>Administración debe aprobar y firmar el CSR.</p>
+    {% endif %}
+  </section>
+{% endif %}
+
+{% endblock %}

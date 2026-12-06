@@ -1,11 +1,12 @@
 {% extends 'base.html' %}
 {% from '_form.html' import campo %}
+{% from '_icons.html' import icon %}
 {% block titulo %}Administrador · PKI Interna{% endblock %}
 {% block contenido %}
 
 <div class="cabecera-seccion">
   <div>
-    <span class="etiqueta">Paso 1 · Autoridad certificadora</span>
+    <span class="etiqueta">Administración · Autoridad certificadora</span>
     <h1>Panel de administrador</h1>
     <p>Genera la raíz de confianza: llave privada, llave pública y certificado autofirmado.</p>
   </div>
@@ -50,15 +51,15 @@
     </table>
     {% if administrador %}
       <div class="aviso aviso-error compacto" role="alert">
-        <span class="aviso-icono">&#9888;</span>
+        {{ icon('alerta', 'aviso-icono') }}
         <span><strong>Advertencia antes de regenerar.</strong> La nueva llave rompe la cadena
         de confianza: ningún certificado de usuario emitido antes podrá verificarse.</span>
       </div>
     {% else %}
       <div class="aviso aviso-info compacto" role="alert">
-        <span class="aviso-icono">&#8505;</span>
+        {{ icon('informacion', 'aviso-icono') }}
         <span>La llave privada se descargará y se descartará. El certificado quedará
-        guardado para firmar los certificados de los usuarios.</span>
+        guardado para firmar los certificados de los clientes autorizados.</span>
       </div>
     {% endif %}
   </aside>

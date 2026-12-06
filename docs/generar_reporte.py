@@ -327,7 +327,7 @@ def construir() -> None:
     historia += [
         par("5. Base de datos y diagrama EER", "H1"),
         par(
-            "Se diseñó una base SQLite con tres entidades. El script completo "
+            "Se diseñó una base SQLite con cuatro entidades. El script completo "
             "(<font face='Courier'>database/schema.sql</font>) declara llaves primarias, la llave "
             "foránea, restricciones e índices; se ejecuta automáticamente al iniciar la aplicación.",
         ),
@@ -336,6 +336,7 @@ def construir() -> None:
             [
                 ["ADMINISTRADOR", "id, identidad, certificado, fechas, version", "id = 1; una sola fila; sin llave privada"],
                 ["USUARIO", "id, identidad, certificado, fechas, version", "PK autoincremental; índice por correo"],
+                ["SOLICITUD_CERTIFICADO", "id, identidad, csr, estado, usuario_id, seguimiento", "FK opcional a USUARIO; seguimiento con hash y datos de rechazo"],
                 ["SOLICITUD", "id, usuario_id, datos, cadena_original, firma_hex, certificado_usuario", "FK a USUARIO con ON DELETE RESTRICT; índices por usuario y fecha"],
             ],
             [34 * mm, 70 * mm, 66 * mm],
@@ -374,8 +375,8 @@ def construir() -> None:
     historia += [
         par("7. Pruebas y verificación", "H1"),
         par(
-            "Se escribieron 18 pruebas con pytest que se ejecutan con "
-            "<font face='Courier'>python -m pytest -q</font> (resultado: 18 passed). Cubren:",
+            "Se escribieron 23 pruebas con pytest que se ejecutan con "
+            "<font face='Courier'>python -m pytest -q</font> (resultado: 23 passed). Cubren:",
         ),
         viñeta("Herencia real, imposibilidad de instanciar la clase abstracta, getters/setters y validaciones."),
         viñeta("Generación RSA-2048, certificado autofirmado, vigencia exacta de 1825 días y valores DN fijados por la guía."),
@@ -388,7 +389,7 @@ def construir() -> None:
         Preformatted(
             "pip install -r requirements.txt\n"
             "python app.py                 # http://127.0.0.1:5000\n"
-            "python -m pytest -q           # 18 pruebas\n"
+            "python -m pytest -q           # 23 pruebas\n"
             "dot -Tsvg docs/diagrama_eer.dot -o docs/diagrama_eer.svg",
             estilos["Codigo"],
         ),

@@ -27,6 +27,23 @@ digraph EER {
     </TABLE>
   >];
 
+  solicitud_certificado [label=<
+    <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
+      <TR><TD BGCOLOR="#20538f" COLOR="#20538f"><FONT COLOR="white"><B>SOLICITUD_CERTIFICADO</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><B>id</B> INTEGER PK AUTOINCREMENT</TD></TR>
+      <TR><TD ALIGN="LEFT">nombre, organizacion, correo TEXT</TD></TR>
+      <TR><TD ALIGN="LEFT">pais, estado, ciudad, unidad TEXT</TD></TR>
+      <TR><TD ALIGN="LEFT">csr TEXT (PEM publico)</TD></TR>
+      <TR><TD ALIGN="LEFT">estado_solicitud TEXT (pendiente / autorizada)</TD></TR>
+      <TR><TD ALIGN="LEFT">usuario_id INTEGER FK UNIQUE NULL</TD></TR>
+      <TR><TD ALIGN="LEFT">creado_en TEXT</TD></TR>
+      <TR><TD ALIGN="LEFT">datos_aprobados_en TEXT NULL</TD></TR>
+      <TR><TD ALIGN="LEFT">token_hash TEXT</TD></TR>
+      <TR><TD ALIGN="LEFT">client_key_id TEXT (llave local)</TD></TR>
+      <TR><TD ALIGN="LEFT">rechazada_en, motivo_rechazo</TD></TR>
+    </TABLE>
+  >];
+
   solicitud [label=<
     <TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">
       <TR><TD BGCOLOR="#20538f" COLOR="#20538f"><FONT COLOR="white"><B>SOLICITUD</B></FONT></TD></TR>
@@ -43,6 +60,10 @@ digraph EER {
 
   administrador -> usuario [dir=both, arrowhead=none, arrowtail=odiamond,
     label="  emite / firma certificados\n  (1 : N, relacion logica)  "];
+  administrador -> solicitud_certificado [dir=both, arrowhead=none, arrowtail=odiamond,
+    label="  aprueba datos y firma CSR\n  (1 : N, relacion logica)  "];
+  solicitud_certificado -> usuario [dir=both, arrowhead=normal, arrowtail=odiamond,
+    label="  autoriza y crea usuario\n  (FK usuario_id UNIQUE)  "];
   usuario -> solicitud [dir=both, arrowhead=normal, arrowtail=crow,
     label="  presenta solicitudes firmadas\n  (1 : N, FK usuario_id)  "];
 

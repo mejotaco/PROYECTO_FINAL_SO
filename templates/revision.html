@@ -1,10 +1,11 @@
 {% extends 'base.html' %}
+{% from '_icons.html' import icon %}
 {% block titulo %}Revisión de solicitudes · PKI Interna{% endblock %}
 {% block contenido %}
 
 <div class="cabecera-seccion">
   <div>
-    <span class="etiqueta">Paso 4 · Verificación</span>
+    <span class="etiqueta">Administración · Verificación</span>
     <h1>Revisión de solicitudes</h1>
     <p>Dos comprobaciones independientes para cada solicitud recibida.</p>
   </div>
@@ -13,13 +14,13 @@
 
 {% if not administrador %}
   <div class="aviso aviso-error" role="alert">
-    <span class="aviso-icono">&#9888;</span>
+    {{ icon('alerta', 'aviso-icono') }}
     <span><strong>No hay autoridad configurada.</strong> No es posible verificar la cadena
     de confianza. Genera el certificado del administrador.</span>
   </div>
 {% elif huella_admin %}
   <div class="aviso aviso-info compacto" role="alert">
-    <span class="aviso-icono">&#8505;</span>
+    {{ icon('informacion', 'aviso-icono') }}
     <span>Autoridad actual: <strong>{{ administrador.nombre }}</strong> ·
     v{{ administrador.version }} · huella SHA-512 <code>{{ huella_admin[:24] }}…</code></span>
   </div>
@@ -28,8 +29,7 @@
 {% if not resultados %}
   <section class="tarjeta estado-vacio">
     <h2>Todavía no hay solicitudes</h2>
-    <p>Cuando un usuario firme y envíe una solicitud aparecerá aquí con sus dos resultados de verificación.</p>
-    <a class="boton boton-principal" href="{{ url_for('solicitud') }}">Ir al formulario de solicitud</a>
+    <p>Cuando un cliente firme y envíe una solicitud aparecerá aquí con sus dos resultados de verificación.</p>
   </section>
 {% endif %}
 
@@ -42,16 +42,16 @@
       <p>{{ r.correo_solicitante }}</p>
     </div>
     {% if r.firma_valida and r.cadena.cadena_valida %}
-      <span class="pill pill-verde pill-grande">&#10004; Verificación completa</span>
+      <span class="pill pill-verde pill-grande">{{ icon('correcto') }} Verificación completa</span>
     {% else %}
-      <span class="pill pill-rojo pill-grande">&#9888; Revisar</span>
+      <span class="pill pill-rojo pill-grande">{{ icon('alerta') }} Revisar</span>
     {% endif %}
   </div>
 
   <div class="rejilla-dos veredicto">
     <div class="veredicto-item {% if r.firma_valida %}veredicto-ok{% else %}veredicto-mal{% endif %}">
       <div class="veredicto-titulo">
-        <span class="veredicto-icono">{% if r.firma_valida %}&#10004;{% else %}&#10006;{% endif %}</span>
+        <span class="veredicto-icono">{{ icon('correcto' if r.firma_valida else 'incorrecto') }}</span>
         <div>
           <h3>1. Firma de la solicitud</h3>
           <p>¿Coincide la firma con la cadena original usando la llave pública del certificado adjunto?</p>
@@ -62,7 +62,7 @@
 
     <div class="veredicto-item {% if r.cadena.cadena_valida %}veredicto-ok{% else %}veredicto-mal{% endif %}">
       <div class="veredicto-titulo">
-        <span class="veredicto-icono">{% if r.cadena.cadena_valida %}&#10004;{% else %}&#10006;{% endif %}</span>
+        <span class="veredicto-icono">{{ icon('correcto' if r.cadena.cadena_valida else 'incorrecto') }}</span>
         <div>
           <h3>2. Cadena de confianza</h3>
           <p>¿El certificado fue emitido realmente por la autoridad administradora?</p>
@@ -77,16 +77,16 @@
     <div class="detalles-contenido">
       <ul class="lista-chequeos">
         <li>
-          {% if r.cadena.raiz_valida %}&#10004;{% else %}&#10006;{% endif %}
+          <span class="estado-chequeo {{ 'estado-ok' if r.cadena.raiz_valida else 'estado-mal' }}">{{ icon('correcto' if r.cadena.raiz_valida else 'incorrecto') }} {{ 'Verificada.' if r.cadena.raiz_valida else 'No verificada.' }}</span>
           El certificado de la autoridad es válido contra sí mismo (autofirmado).
         </li>
         <li>
-          {% if r.cadena.emitido_por_admin %}&#10004;{% else %}&#10006;{% endif %}
+          <span class="estado-chequeo {{ 'estado-ok' if r.cadena.emitido_por_admin else 'estado-mal' }}">{{ icon('correcto' if r.cadena.emitido_por_admin else 'incorrecto') }} {{ 'Verificada.' if r.cadena.emitido_por_admin else 'No verificada.' }}</span>
           La firma del certificado del usuario verifica con la llave pública de la autoridad
           y el emisor coincide con el administrador.
         </li>
         <li>
-          {% if r.cadena.vigente %}&#10004;{% else %}&#10006;{% endif %}
+          <span class="estado-chequeo {{ 'estado-ok' if r.cadena.vigente else 'estado-mal' }}">{{ icon('correcto' if r.cadena.vigente else 'incorrecto') }} {{ 'Vigente.' if r.cadena.vigente else 'Fuera de vigencia.' }}</span>
           La fecha actual está dentro del periodo de vigencia de ambos certificados.
         </li>
       </ul>

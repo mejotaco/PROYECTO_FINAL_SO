@@ -1,81 +1,27 @@
 {% extends 'base.html' %}
+{% from '_icons.html' import icon %}
 {% block titulo %}Inicio · PKI Interna{% endblock %}
 {% block contenido %}
 
-<section class="hero">
-  <div class="encabezado-pagina">
-    <span class="etiqueta">Tema VI · Protección y seguridad</span>
-    <h1>Firmas digitales, de forma sencilla</h1>
-    <p class="hero-texto">
-      Configura una autoridad, crea una identidad digital y firma una solicitud
-      sin perder de vista quién debe hacer cada paso.
-    </p>
-    <div class="hero-acciones">
-      {% if administrador %}
-        <a class="boton boton-principal" href="{{ url_for('usuario') }}">Continuar como usuario</a>
-      {% else %}
-        <a class="boton boton-principal" href="{{ url_for('administrador') }}">Comenzar configuración</a>
-      {% endif %}
-      <a class="boton boton-secundario" href="{{ url_for('revision') }}">Ver solicitudes</a>
-    </div>
-  </div>
-  <div class="tarjeta-estado">
-    <h2>Estado actual</h2>
-    <ul class="lista-estado">
-      <li>
-        <span>Autoridad certificadora</span>
-        {% if administrador %}
-          <strong class="estado-mini">Activa · v{{ administrador.version }}</strong>
-        {% else %}
-          <strong class="estado-mini pendiente">Pendiente</strong>
-        {% endif %}
-      </li>
-      <li><span>Usuarios registrados</span><strong class="pill">{{ total_usuarios }}</strong></li>
-      <li><span>Solicitudes recibidas</span><strong class="pill">{{ total_solicitudes }}</strong></li>
-    </ul>
-    {% if not administrador %}
-      <p class="nota">Empieza por generar la autoridad; sin ella no se pueden emitir certificados de usuario.</p>
-    {% endif %}
-  </div>
-</section>
+<section class="selector-area">
+  <span class="etiqueta">PKI Interna · Firma digital</span>
+  <h1>Selecciona un área</h1>
+  <p>Elige el espacio de trabajo que necesitas.</p>
 
-<section>
-  <h2 class="seccion-titulo">Flujo de trabajo</h2>
-  <div class="rejilla pasos">
+  <div class="rejilla selector-areas">
     <article class="tarjeta">
-      <div class="numero-paso">1</div>
-      <h3>Autoridad</h3>
-      <p>El administrador genera su llave privada, su llave pública y su certificado autofirmado.</p>
-      <a class="enlace" href="{{ url_for('administrador') }}">Ir al panel →</a>
+      <span class="selector-icono">{{ icon('escudo') }}</span>
+      <h2>Administración</h2>
+      <p>Configurar la autoridad, autorizar certificados y revisar solicitudes.</p>
+      <a class="boton boton-principal" href="{{ url_for('administrador') }}">Entrar a administración</a>
     </article>
     <article class="tarjeta">
-      <div class="numero-paso">2</div>
-      <h3>Usuario</h3>
-      <p>Cada usuario genera su par de llaves; la autoridad firma su certificado con su llave privada.</p>
-      <a class="enlace" href="{{ url_for('usuario') }}">Ir al panel →</a>
-    </article>
-    <article class="tarjeta">
-      <div class="numero-paso">3</div>
-      <h3>Solicitud</h3>
-      <p>El usuario firma su solicitud de empleo con su llave privada y adjunta su certificado.</p>
-      <a class="enlace" href="{{ url_for('solicitud') }}">Ir al panel →</a>
-    </article>
-    <article class="tarjeta">
-      <div class="numero-paso">4</div>
-      <h3>Revisión</h3>
-      <p>El administrador verifica por separado la firma y la cadena de confianza del certificado.</p>
-      <a class="enlace" href="{{ url_for('revision') }}">Ir al panel →</a>
+      <span class="selector-icono">{{ icon('usuario') }}</span>
+      <h2>Clientes</h2>
+      <p>Solicitar un certificado, consultar su estado y firmar solicitudes.</p>
+      <a class="boton boton-secundario" href="{{ url_for('usuario') }}">Entrar a clientes</a>
     </article>
   </div>
-</section>
-
-<section class="aviso-informativo">
-  <h2>Regla de seguridad principal</h2>
-  <p>
-    Las llaves privadas <strong>nunca se guardan en el servidor</strong>: se generan, se descargan
-    y se descartan. Los certificados sí se conservan porque son información pública y sirven
-    como referencia de confianza.
-  </p>
 </section>
 
 {% endblock %}

@@ -1,3 +1,4 @@
+{% from '_icons.html' import icon %}
 <!doctype html>
 <html lang="es">
 <head>
@@ -7,45 +8,48 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+  {% set area_administracion = request.endpoint in ['administrador', 'autorizar_certificado', 'revision'] %}
+  {% set area_clientes = request.endpoint in ['usuario', 'consultar_estado_certificado', 'solicitud'] %}
   <header class="cabecera">
     <div class="contenedor cabecera-inner">
       <a class="marca" href="{{ url_for('indice') }}">
-        <span class="marca-icono">&#128274;</span>
+        <span class="marca-icono">{{ icon('candado') }}</span>
         <span>PKI Interna <small>Firma digital</small></span>
       </a>
-      <nav aria-label="Navegación principal">
-        <a href="{{ url_for('indice') }}" class="{% if request.endpoint == 'indice' %}activo{% endif %}">Inicio</a>
-        <a href="{{ url_for('administrador') }}" class="{% if request.endpoint == 'administrador' %}activo{% endif %}">Autoridad</a>
-        <a href="{{ url_for('usuario') }}" class="{% if request.endpoint == 'usuario' %}activo{% endif %}">Usuario</a>
-        <a href="{{ url_for('solicitud') }}" class="{% if request.endpoint == 'solicitud' %}activo{% endif %}">Solicitud</a>
-        <a href="{{ url_for('revision') }}" class="{% if request.endpoint == 'revision' %}activo{% endif %}">Revisión</a>
-      </nav>
+      {% if request.endpoint != 'indice' %}
+        <nav aria-label="Navegación principal">
+          {% if area_administracion %}
+            <a href="{{ url_for('administrador') }}"
+               class="{% if request.endpoint == 'administrador' %}activo{% endif %}">Panel de administración</a>
+            <a href="{{ url_for('autorizar_certificado') }}"
+               class="{% if request.endpoint == 'autorizar_certificado' %}activo{% endif %}">Autorizar certificados</a>
+            <a href="{{ url_for('revision') }}"
+               class="{% if request.endpoint == 'revision' %}activo{% endif %}">Revisión</a>
+          {% elif area_clientes %}
+            <a href="{{ url_for('usuario') }}"
+               class="{% if request.endpoint == 'usuario' %}activo{% endif %}">Panel de clientes</a>
+            <a href="{{ url_for('consultar_estado_certificado') }}"
+               class="{% if request.endpoint == 'consultar_estado_certificado' %}activo{% endif %}">Estado del certificado</a>
+            <a href="{{ url_for('solicitud') }}"
+               class="{% if request.endpoint == 'solicitud' %}activo{% endif %}">Firmar solicitud</a>
+          {% endif %}
+          <a class="menu-principal" href="{{ url_for('indice') }}">Volver al menú principal</a>
+        </nav>
+      {% endif %}
     </div>
   </header>
 
   <main class="contenedor">
-    {% if request.endpoint in ['administrador', 'usuario', 'solicitud', 'revision'] %}
-      <nav class="flujo-trabajo" aria-label="Progreso del proceso">
-        <a class="flujo-paso {% if request.endpoint == 'administrador' %}activo{% endif %}" href="{{ url_for('administrador') }}">
-          <span>1</span> Configurar autoridad
-        </a>
-        <a class="flujo-paso {% if request.endpoint == 'usuario' %}activo{% endif %}" href="{{ url_for('usuario') }}">
-          <span>2</span> Crear identidad
-        </a>
-        <a class="flujo-paso {% if request.endpoint == 'solicitud' %}activo{% endif %}" href="{{ url_for('solicitud') }}">
-          <span>3</span> Firmar solicitud
-        </a>
-        <a class="flujo-paso {% if request.endpoint == 'revision' %}activo{% endif %}" href="{{ url_for('revision') }}">
-          <span>4</span> Revisar resultados
-        </a>
-      </nav>
-    {% endif %}
     {% with mensajes = get_flashed_messages(with_categories=true) %}
       {% if mensajes %}
         <div class="avisos">
           {% for categoria, mensaje in mensajes %}
             <div class="aviso aviso-{{ categoria }}" role="alert">
-              <span class="aviso-icono">{% if categoria == 'error' %}&#9888;{% elif categoria == 'exito' %}&#10004;{% else %}&#8505;{% endif %}</span>
+              <span class="aviso-icono">
+                {% if categoria == 'error' %}{{ icon('alerta') }}
+                {% elif categoria == 'exito' %}{{ icon('correcto') }}
+                {% else %}{{ icon('informacion') }}{% endif %}
+              </span>
               <span>{{ mensaje }}</span>
             </div>
           {% endfor %}
@@ -79,6 +83,7 @@
 
     document.querySelectorAll('form.formulario').forEach(function (formulario) {
       formulario.addEventListener('submit', function (evento) {
+        if (formulario.dataset.browserCsr) return;
         if (formulario.dataset.confirm) {
           if (!window.confirm(formulario.dataset.confirm)) {
             evento.preventDefault();
@@ -106,6 +111,7 @@
       });
     });
   </script>
+  <script src="{{ url_for('static', filename='pki-client.js') }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

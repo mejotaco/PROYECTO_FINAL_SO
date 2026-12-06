@@ -34,6 +34,39 @@ class Repositorio:
         self._ruta_db.parent.mkdir(parents=True, exist_ok=True)
         with self._conectar() as conexion:
             conexion.executescript(self._ruta_schema.read_text(encoding="utf-8"))
+            columnas = {
+                fila["name"]
+                for fila in conexion.execute(
+                    "PRAGMA table_info(solicitud_certificado)"
+                ).fetchall()
+            }
+            migraciones = {
+                "token_hash": "TEXT",
+                "rechazada_en": "TEXT",
+                "motivo_rechazo": "TEXT",
+                "datos_aprobados_en": "TEXT",
+                "client_key_id": "TEXT",
+            }
+            for columna, tipo in migraciones.items():
+                if columna not in columnas:
+                    conexion.execute(
+                        f"ALTER TABLE solicitud_certificado ADD COLUMN {columna} {tipo}"
+                    )
+            conexion.execute(
+                """
+                UPDATE solicitud_certificado
+                SET datos_aprobados_en = creado_en
+                WHERE datos_aprobados_en IS NULL AND csr <> ''
+                  AND estado_solicitud = 'pendiente' AND rechazada_en IS NULL
+                """
+            )
+            conexion.execute(
+                """
+                CREATE UNIQUE INDEX IF NOT EXISTS idx_solicitud_client_key_id
+                ON solicitud_certificado (client_key_id)
+                WHERE client_key_id IS NOT NULL AND client_key_id <> ''
+                """
+            )
 
     def _conectar(self) -> sqlite3.Connection:
         conexion = sqlite3.connect(self._ruta_db)
@@ -111,6 +144,115 @@ class Repositorio:
                 "SELECT * FROM usuario ORDER BY creado_en DESC, id DESC"
             ).fetchall()
         return [dict(fila) for fila in filas]
+
+    def guardar_solicitud_certificado(self, datos: dict[str, Any]) -> int:
+        with self._conectar() as conexion:
+            cursor = conexion.execute(
+                """
+                INSERT INTO solicitud_certificado
+                    (nombre, organizacion, correo, pais, estado, ciudad, unidad,
+                     csr, token_hash, client_key_id)
+                VALUES (:nombre, :organizacion, :correo, :pais, :estado, :ciudad,
+                        :unidad, :csr, :token_hash, :client_key_id)
+                """,
+                datos,
+            )
+            return int(cursor.lastrowid)
+
+    def listar_solicitudes_certificado_pendientes(self) -> list[dict[str, Any]]:
+        with self._conectar() as conexion:
+            filas = conexion.execute(
+                """
+                SELECT * FROM solicitud_certificado
+                WHERE estado_solicitud = 'pendiente' AND rechazada_en IS NULL
+                ORDER BY creado_en ASC, id ASC
+                """
+            ).fetchall()
+        return [dict(fila) for fila in filas]
+
+    def obtener_solicitud_certificado(
+        self, solicitud_id: int
+    ) -> dict[str, Any] | None:
+        with self._conectar() as conexion:
+            fila = conexion.execute(
+                """
+                SELECT * FROM solicitud_certificado
+                WHERE id = ? AND estado_solicitud = 'pendiente'
+                  AND rechazada_en IS NULL
+                """,
+                (solicitud_id,),
+            ).fetchone()
+        return dict(fila) if fila else None
+
+    def consultar_solicitud_certificado(
+        self, solicitud_id: int, token_hash: str
+    ) -> dict[str, Any] | None:
+        with self._conectar() as conexion:
+            fila = conexion.execute(
+                """
+                SELECT s.id, s.nombre, s.organizacion, s.correo, s.pais, s.estado,
+                       s.ciudad, s.unidad, s.csr, s.client_key_id,
+                       s.datos_aprobados_en,
+                       s.estado_solicitud, s.rechazada_en, s.motivo_rechazo,
+                       s.usuario_id, s.creado_en,
+                       u.certificado AS certificado_emitido
+                FROM solicitud_certificado AS s
+                LEFT JOIN usuario AS u ON u.id = s.usuario_id
+                WHERE s.id = ? AND s.token_hash = ?
+                """,
+                (solicitud_id, token_hash),
+            ).fetchone()
+        return dict(fila) if fila else None
+
+    def rechazar_solicitud_certificado(
+        self, solicitud_id: int, motivo: str
+    ) -> None:
+        with self._conectar() as conexion:
+            cursor = conexion.execute(
+                """
+                UPDATE solicitud_certificado
+                SET rechazada_en = CURRENT_TIMESTAMP, motivo_rechazo = ?
+                WHERE id = ? AND estado_solicitud = 'pendiente'
+                  AND rechazada_en IS NULL
+                """,
+                (motivo, solicitud_id),
+            )
+            if cursor.rowcount != 1:
+                raise ValueError("La solicitud ya fue atendida o no existe.")
+
+    def autorizar_solicitud_certificado(
+        self, solicitud_id: int, datos_usuario: dict[str, Any]
+    ) -> int:
+        with self._conectar() as conexion:
+            cursor = conexion.execute(
+                """
+                UPDATE solicitud_certificado
+                SET estado_solicitud = 'autorizada',
+                    datos_aprobados_en = COALESCE(datos_aprobados_en, CURRENT_TIMESTAMP)
+                WHERE id = ? AND estado_solicitud = 'pendiente'
+                  AND rechazada_en IS NULL AND csr <> ''
+                """,
+                (solicitud_id,),
+            )
+            if cursor.rowcount != 1:
+                raise ValueError("La solicitud ya fue autorizada o no existe.")
+            cursor = conexion.execute(
+                """
+                INSERT INTO usuario
+                    (nombre, organizacion, correo, pais, estado, ciudad, unidad,
+                     certificado, fecha_emision, fecha_vencimiento, version)
+                VALUES (:nombre, :organizacion, :correo, :pais, :estado, :ciudad,
+                        :unidad, :certificado, :fecha_emision, :fecha_vencimiento,
+                        :version)
+                """,
+                datos_usuario,
+            )
+            usuario_id = int(cursor.lastrowid)
+            conexion.execute(
+                "UPDATE solicitud_certificado SET usuario_id = ? WHERE id = ?",
+                (usuario_id, solicitud_id),
+            )
+            return usuario_id
 
     # --------------------------- solicitudes ----------------------------
     def guardar_solicitud(self, datos: dict[str, Any]) -> int:

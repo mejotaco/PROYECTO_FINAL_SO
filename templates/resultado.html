@@ -1,59 +1,60 @@
 {% extends 'base.html' %}
+{% from '_icons.html' import icon %}
 {% block titulo %}Material descargado · PKI Interna{% endblock %}
 {% block contenido %}
 
 <section class="resultado">
-  <span class="pill pill-verde">Generación completada</span>
+  <span class="pill {% if pendiente_autorizacion %}pill-pendiente{% else %}pill-verde{% endif %}">
+    {{ 'Pendiente de autorización' if pendiente_autorizacion else 'Generación completada' }}
+  </span>
   <h1>{{ titulo }}</h1>
   <p class="hero-texto">{{ subtitulo }}</p>
 
   {% if advertencia %}
-    <div class="aviso aviso-error" role="alert">
-      <span class="aviso-icono">&#9888;</span>
+    <div class="aviso aviso-advertencia" role="status">
+      {{ icon('alerta', 'aviso-icono') }}
       <span>{{ advertencia }}</span>
     </div>
   {% endif %}
 
-  <div class="aviso aviso-adjunto" role="status">
-    <span class="aviso-icono">&#11015;</span>
-    <span><strong>Descarga automática iniciada.</strong> Se descargó un archivo ZIP con los
-    tres archivos. Si tu navegador lo bloqueó, usa los enlaces de abajo.</span>
-  </div>
-
-  <div class="acciones-form">
-    <a id="descarga-auto" class="boton boton-principal"
+  <div class="acciones-form" data-descarga-automatica>
+    <a id="descarga-paquete" class="boton boton-principal"
        href="{{ descargas.zip_url }}" download="{{ descargas.zip_nombre }}">
-      Descargar los 3 archivos (.zip) de nuevo
+      {{ icon('descargar') }} Descargar paquete ZIP
     </a>
     <a class="boton boton-secundario" href="{{ volver }}">Volver al panel</a>
   </div>
 
-  <h2>Archivos individuales</h2>
-  <ul class="lista-archivos">
-    {% for archivo in descargas.archivos %}
-      <li>
-        <div>
-          <strong>{{ archivo.descripcion }}</strong>
-          <code>{{ archivo.nombre }}</code>
-        </div>
-        <a class="boton boton-pequeno" href="{{ archivo.url }}" download="{{ archivo.nombre }}">Descargar</a>
-      </li>
-    {% endfor %}
-  </ul>
+  {% if solicitud_id and codigo_seguimiento %}
+    <div class="bloque-seguimiento">
+      <h2>Guarda tu información de seguimiento</h2>
+      <p>Necesitarás ambos datos para consultar la autorización y descargar tu certificado.</p>
+      <p>Folio: <strong id="folio-seguimiento">{{ solicitud_id }}</strong></p>
+      <p>Código de seguimiento:</p>
+      <code id="codigo-seguimiento">{{ codigo_seguimiento }}</code>
+    </div>
+  {% endif %}
 
-  <div class="aviso aviso-error" role="alert">
-    <span class="aviso-icono">&#9888;</span>
+  <details class="detalles">
+    <summary>Descargar archivos por separado</summary>
+    <ul class="lista-archivos">
+      {% for archivo in descargas.archivos %}
+        <li>
+          <div>
+            <strong>{{ archivo.descripcion }}</strong>
+            <code>{{ archivo.nombre }}</code>
+          </div>
+          <a class="boton boton-pequeno" href="{{ archivo.url }}" download="{{ archivo.nombre }}">Descargar</a>
+        </li>
+      {% endfor %}
+    </ul>
+  </details>
+
+  <div class="aviso aviso-advertencia" role="status">
+    {{ icon('alerta', 'aviso-icono') }}
     <span><strong>No compartas ni pierdas tu llave privada.</strong> El servidor no la guarda:
     si la borras, tendrás que regenerar tu material y las firmas antiguas dejarán de ser válidas.</span>
   </div>
 </section>
 
-{% endblock %}
-{% block scripts %}
-<script>
-  window.addEventListener('DOMContentLoaded', function () {
-    var enlace = document.getElementById('descarga-auto');
-    if (enlace) { enlace.click(); }
-  });
-</script>
 {% endblock %}

@@ -65,13 +65,21 @@ crearlo en su propia copia del proyecto.
 
 ## Flujo de uso
 
-1. **Administrador:** genera su llave privada, pública y certificado autofirmado.
+1. **Inicio:** elige entrar al panel de administración o al de clientes.
+2. **Administrador:** genera su llave privada, pública y certificado autofirmado.
    Descarga los tres archivos. El certificado queda en la BD; la llave privada no.
-2. **Usuario:** genera su par de llaves y sube la llave privada del administrador
-   (solo en memoria) para que firme su certificado. Descarga sus tres archivos.
-3. **Solicitud de empleo:** el usuario vuelve a subir su llave privada y su
-   certificado; el sistema guarda la solicitud, la cadena original y la firma SHA-512 en hexadecimal.
-4. **Revisión:** para cada solicitud se muestran por separado la validez de la firma
+3. **Cliente:** llena los datos. El navegador genera el par de llaves y el CSR; la
+   llave privada se conserva localmente y solo el CSR llega al servidor. El cliente
+   recibe un folio y código de seguimiento.
+4. **Administración:** revisa los datos y el CSR. Al aprobar, firma y emite el
+   certificado en la misma acción con la llave privada de la autoridad (usada solo
+   en memoria), o rechaza la solicitud indicando el motivo.
+5. **Cliente:** consulta el estado con el folio y el código. Solo después de que la
+   firma fue confirmada puede descargar desde el mismo navegador su llave privada,
+   llave pública y certificado.
+6. **Solicitud de empleo:** el cliente sube su llave privada y certificado autorizado;
+   el sistema guarda la cadena original y la firma SHA-512 en hexadecimal.
+7. **Revisión:** para cada solicitud se muestran por separado la validez de la firma
    y la validez de la cadena de confianza (raíz, emisor y vigencia).
 
 ## Parámetros criptográficos
@@ -101,11 +109,16 @@ tests/                  Pruebas pytest
 
 ## Seguridad
 
-Ninguna llave privada se almacena en servidor, BD, sesión ni caché: se genera en
-memoria, se entrega al navegador dentro de la respuesta HTTP y se descarta.
-La respuesta que la entrega indica `Cache-Control: no-store`. Los certificados sí
-se guardan por ser información pública. Para firmar una solicitud, el nombre y el
-correo deben coincidir con los del certificado.
+Ninguna llave privada se almacena en servidor, BD, sesión ni caché: la llave del
+cliente se genera en memoria y se entrega en la respuesta HTTP; la del administrador
+se sube temporalmente al autorizar el CSR. Las respuestas con material de llaves
+indican `Cache-Control: no-store`. La llave privada del cliente se genera y se
+conserva en IndexedDB del navegador; nunca se envía al servidor. El cliente debe
+conservar los datos del mismo navegador hasta que se firme el CSR, porque el servidor
+no puede recuperar esa llave. El código de seguimiento se almacena en la BD como
+hash y se requiere junto con el folio para consultar o descargar. Los certificados
+y CSR se guardan por contener información pública. Para firmar una solicitud, el
+nombre y el correo deben coincidir con los del certificado autorizado.
 
 ## Pruebas
 
